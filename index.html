@@ -157,6 +157,11 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 .lk.rule{display:inline-flex;align-items:center;gap:8px;width:100%;height:var(--lh);vertical-align:top;margin:0;padding:0;border-radius:0;background:none;text-decoration:none}
 .rule::before,.rule::after{content:"";flex:1;height:2px;border-radius:1px;background:var(--soft)}.rule::before{flex:0 0 1.7em}.rule u{line-height:1.5;margin:0}
 .lk.day.par{color:var(--soft);background:none;border-radius:4px;padding:4px 0;margin:0;opacity:1}.par b{font-weight:500}
+/* 줄 옮기기: 마지막으로 누른 줄(마우스는 가리킨 줄)의 오른쪽 끝에 손잡이 하나를 띄운다. 본문 안에 넣지 않고 위에 겹친다 */
+#body{padding-right:28px}
+#grab{position:absolute;z-index:2;left:0;top:0;width:40px;height:40px;display:grid;place-items:center;border-radius:8px;color:var(--soft);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#grab svg{width:20px;height:20px}#grab:hover{color:var(--ink)}.hauling #grab{opacity:0}
+#lifted{position:fixed;z-index:3;pointer-events:none;background:color-mix(in srgb,var(--paper) 62%,transparent)}
 /* 달력 */
 .cal-top{display:flex;align-items:center;margin:-8px -8px 4px}.cal-top strong{flex:1;text-align:center;font-size:18px}
 .cal{display:grid;align-content:start;grid-template-columns:repeat(7,1fr);text-align:center;margin-bottom:8px}
@@ -355,7 +360,7 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
   <div id="fmt" role="toolbar" aria-label="편집 도구"><button id="check" aria-label="할 일" aria-pressed="false" title="할 일 목록 (완료 표시: Ctrl+Enter)"></button><button id="desc" aria-label="설명" aria-pressed="false" title="설명 줄"></button><button id="link" aria-label="메모 링크" title="다른 메모 링크"></button><button id="date" aria-label="오늘 날짜" title="오늘 날짜 넣기"></button><button id="rule" aria-label="구분선" title="날짜 구분선 넣기"></button><button id="carry" aria-label="할 일 넘기기(이월)" title="할 일을 마지막 날짜 구분선 아래로 넘기기(이월)"></button><button id="out" aria-label="내어쓰기" title="내어쓰기 (Shift+Tab)"></button><button id="in" aria-label="들여쓰기" title="들여쓰기 (Tab)"></button><button id="color" aria-label="글자색" title="글자색" aria-expanded="false"><u>가</u></button><button id="mark" aria-label="형광펜" title="형광펜" aria-expanded="false"><u>가</u></button><i></i><button id="sizes" aria-label="글자 크기" title="글자 크기" aria-expanded="false" aria-controls="sizeBox"></button><span id="sizeBox"><button id="smaller" aria-label="글자 작게" title="글자 작게">가−</button><output id="size" aria-label="글자 크기">9</output><button id="bigger" aria-label="글자 크게" title="글자 크게">가+</button></span></div>
   <div id="carryBar" role="group" aria-label="넘길 할 일 고르기" hidden></div>
   <div id="pal" role="toolbar" hidden></div>
-  <div class="sheet page"><div id="body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="내용"></div><div id="carryBody" hidden></div></div>
+  <div class="sheet page"><div id="body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="내용"></div><div id="carryBody" hidden></div><div id="grab" title="끌어서 줄 옮기기 (Alt+위/아래)" hidden></div></div>
 </section>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" hidden></div>
@@ -773,9 +778,9 @@ function putRule(){ // 쓰던 줄 바로 아래에 선을 긋고 그다음 줄�
 /* 이월: 네모로 고른 할 일을 마지막 날짜 구분선 바로 아래로 옮긴다. 끝낸 할 일은 고를 수 없고, 고른 할 일에 딸린 줄은 끝낸 것까지 함께 가며 순서는 그대로다 */
 let carry=null; // {L 줄 목록, to 마지막 구분선 줄 번호(-1 없음), fresh 오늘 구분선을 맨 아래에 새로 만들지, picked 고른 줄 번호}
 const isOpen=l=>l.k===1&&!bare(l),tailOf=(L,i)=>{let e=i+1;while(L[e]?.k&&L[e].d>L[i].d)e++;return e}; // 딸린 줄까지의 끝
-function endCarry(){if(!carry)return;carry=null;$('carryBar').hidden=$('carryBody').hidden=true;$('fmt').hidden=body.hidden=false;palette()}
+function endCarry(){endHaul(false);if(!carry)return;carry=null;$('carryBar').hidden=$('carryBody').hidden=true;$('fmt').hidden=body.hidden=false;palette()}
 function startCarry(){
-  body.blur();settle();const L=model(),to=L.findLastIndex(l=>isRule(l.t)),any=e=>L.some((l,i)=>i<e&&isOpen(l)),old=to>=0&&links.get(L[to].t).date<today();
+  endHaul(false);grab.hidden=true;body.blur();settle();const L=model(),to=L.findLastIndex(l=>isRule(l.t)),any=e=>L.some((l,i)=>i<e&&isOpen(l)),old=to>=0&&links.get(L[to].t).date<today();
   const above=to>=0&&any(to),fresh=!above&&(to<0||old)&&any(L.length);
   if(!above&&!fresh)return toast(any(L.length)?'마지막 날짜 구분선 위에 끝내지 않은 할 일이 없어요':'넘길 할 일이 없어요. 끝내지 않은 할 일만 넘길 수 있어요');
   const top=[...body.children].findIndex(e=>e.getBoundingClientRect().bottom>body.getBoundingClientRect().top+4);
@@ -812,6 +817,89 @@ function doCarry(){
   last=null;const e=body.children[line];if(e)body.scrollTop+=e.getBoundingClientRect().top-body.getBoundingClientRect().top-8;
   const mark=at,id=cur;toast('할 일 '+count+'개를 '+name.md+' '+name.day+' 구분선 아래로 넘겼어요',()=>{if(cur===id&&at===mark&&hist[at].body===snap().body)travel(-1);else toast('그 뒤에 고친 내용이 있어 되돌리지 않았어요')});
 }
+/* ---------- 줄 옮기기 ---------- */
+// 딸린 줄은 함께 간다. 할 일과 설명은 놓은 자리에 맞게 들여쓰기를 고치고, 일반 글과 구분선은 묶음을 가르지 않는 자리에만 놓인다
+let haul=null,row=null,caretRow=null; // haul: 끄는 중인 줄 {L, from, to, ...}, row: 손잡이가 있는 줄 번호
+const grab=$('grab');
+function block(L,i,s){ // i번 줄과 함께 옮길 범위 [처음, 끝 다음]. 여러 줄을 선택했으면 선택한 줄 전부
+  let a=i,z=i;if(s&&s.a[0]!==s.b[0]&&i>=s.a[0]&&i<=s.b[0])[a,z]=[s.a[0],s.b[0]];
+  let to=a+1;for(let j=a;j<=z;j++)to=Math.max(to,L[j].k?tailOf(L,j):j+1);return[a,to];
+}
+function landing(L,from,to,j){ // j번 줄 앞에 놓을 때의 단계. 놓을 수 없으면 null
+  if(j>=from&&j<=to)return null;
+  const B=L.slice(from,to),up=L[j-1],down=L[j],root=B.find(l=>l.k);
+  if(B.some(l=>!l.k)&&up?.k&&down?.k&&down.d)return null;
+  if(!root)return 0;
+  if(!B[0].k)return root.d;
+  const max=Math.min(DEEP-Math.max(...B.map(l=>l.d-root.d)),up?.k?up.d+(up.k===3?0:1):0),min=down?.k?Math.min(down.d,max):0;
+  return Math.max(min,Math.min(root.d,max));
+}
+function moveLines(from,to,j){
+  const on=document.activeElement===body,p=sel()||last;
+  if(composing){body.blur();if(on){body.focus({preventScroll:true});if(p)place(p.a,p.b)}} // 쓰던 글자를 먼저 끝낸다
+  const top=body.scrollTop;let i=0;
+  change((L,s)=>{
+    const d=landing(L,from,to,j);if(d===null)return on?[s.a,s.b]:null;
+    const ends=[s.a,s.b].map(([a,o])=>[L[a],o]),B=L.splice(from,to-from),root=B.find(l=>l.k),by=root?d-root.d:0;
+    for(const l of B)if(l.k)l.d=Math.max(0,Math.min(DEEP,l.d+by));
+    i=j>from?j-B.length:j;L.splice(i,0,...B);last={a:[L.indexOf(ends[0][0]),ends[0][1]],b:[L.indexOf(ends[1][0]),ends[1][1]]};
+    return on?[last.a,last.b]:null});
+  body.scrollTop=top;row=i;
+  const v=body.getBoundingClientRect(),a=body.children[i].getBoundingClientRect(),z=body.children[i+to-from-1].getBoundingClientRect();
+  if(z.bottom+8>v.bottom)body.scrollTop+=Math.min(z.bottom+8-v.bottom,a.top-v.top);else if(a.top<v.top)body.scrollTop-=v.top-a.top;
+  seatGrab();
+}
+function nudge(dir){ // Alt+위/아래: 단계가 그대로인 가장 가까운 자리로, 없으면 바로 다음 자리로
+  const s=sel();if(!s)return;const L=model(),[from,to]=block(L,s.a[0],s),B=L.slice(from,to),root=B.find(l=>l.k);let near=null;
+  for(let j=dir<0?from-1:to+1;j>=0&&j<=L.length;j+=dir){const d=landing(L,from,to,j);if(d===null)continue;near??=j;if(!root||d===root.d){near=j;break}}
+  if(near!==null)moveLines(from,to,near);
+}
+function rowAt(y){const K=body.children;let a=0,z=K.length;while(a<z){const m=a+z>>1;K[m].getBoundingClientRect().bottom>y?z=m:a=m+1}return a<K.length?a:null}
+function seatGrab(){
+  if(haul)return;const e=row===null||body.hidden||body.children.length<2?null:body.children[row];if(!e){grab.hidden=true;return}
+  const v=body.getBoundingClientRect(),q=e.getBoundingClientRect(),y=q.top+Math.min(q.height,parseFloat(getComputedStyle(body).lineHeight))/2;
+  grab.hidden=y<v.top+4||y>v.bottom-4;if(grab.hidden)return;
+  const o=body.parentNode.getBoundingClientRect();grab.style.transform='translate('+Math.round(v.left-o.left+body.clientWidth-34)+'px,'+Math.round(y-o.top-20)+'px)';
+}
+const aimRow=i=>{if(i!==null&&!haul){row=i;seatGrab()}};
+function endHaul(drop){
+  const d=haul;if(!d)return;haul=null;clearInterval(d.roll);
+  if(d.on){d.ghost.remove();d.line.remove();d.veil.remove();document.body.classList.remove('dragging','hauling')}
+  if(drop&&d.on&&d.next!==null&&cur===d.id){
+    const n=d.to-d.from;moveLines(d.from,d.to,d.next);
+    const mark=at;toast(n>1?n+'줄을 함께 옮겼어요':'줄을 옮겼어요',()=>{if(cur===d.id&&at===mark&&hist[at].body===snap().body)travel(-1);else toast('그 뒤에 고친 내용이 있어 되돌리지 않았어요')});
+  }else seatGrab();
+}
+function startHaul(){
+  const d=haul,L=d.L=model();[d.from,d.to]=block(L,row,sel());d.on=true;d.next=null;
+  const l=L[d.from],r=isRule(l.t)&&dayOf(links.get(l.t).date),n=d.to-d.from;
+  d.ghost=h('div',{id:'ghost'},h('div',{style:'min-width:0'},h('span',{},r?r.md+' '+r.day+' 구분선':unlink(l.t,linkName).trim()||'빈 줄'),h('small',{},n>1?'모두 '+n+'줄':'')));
+  d.line=h('div',{id:'slot',hidden:true});d.veil=h('div',{id:'lifted'});document.body.append(d.veil,d.ghost,d.line);document.body.classList.add('dragging','hauling');
+  d.roll=setInterval(()=>{const b=body.getBoundingClientRect(),near=Math.min(44,b.height/4),v=d.y<b.top+near?-9:d.y>b.bottom-near?9:0;
+    if(v){const last=body.lastElementChild.getBoundingClientRect().bottom;if(v>0&&last<b.bottom-8)return;body.scrollTop+=v;seekLine()}},16);
+  seekLine();
+}
+function seekLine(){
+  const d=haul,b=body.getBoundingClientRect(),K=body.children,edge=j=>j<K.length?K[j].getBoundingClientRect().top:K[j-1].getBoundingClientRect().bottom;
+  d.ghost.style.transform='translate('+Math.max(4,Math.min(d.x+12,innerWidth-d.ghost.offsetWidth-(d.touch?48:4)))+'px,'+(d.y-(d.touch?56:-10))+'px)';
+  const a=Math.max(b.top,edge(d.from)),z=Math.min(b.bottom,edge(d.to));
+  Object.assign(d.veil.style,{left:b.left+'px',width:body.clientWidth+'px',top:a+'px',height:Math.max(0,z-a)+'px'});
+  const y=Math.max(b.top,Math.min(d.y,b.bottom));let i=rowAt(y)??K.length;if(i<K.length){const q=K[i].getBoundingClientRect();if(y>q.top+q.height/2)i++}
+  let to=null;if(i<d.from||i>d.to)for(let n=0;n<=K.length&&to===null;n++)for(const j of[i-n,i+n])if(j>=0&&j<=K.length&&landing(d.L,d.from,d.to,j)!==null&&(to===null||Math.abs(edge(j)-y)<Math.abs(edge(to)-y)))to=j;
+  d.next=to;d.line.hidden=to===null;if(to===null)return;
+  const deep=d.L[d.from].k?landing(d.L,d.from,d.to,to):0,left=deep*Math.max(24,parseFloat(getComputedStyle(body).fontSize)*1.7);
+  Object.assign(d.line.style,{left:b.left+left+'px',width:body.clientWidth-left+'px',top:Math.max(b.top,Math.min(edge(to),b.bottom-3))-1.5+'px'});
+}
+grab.append(svg('grip'));grab.onmousedown=e=>e.preventDefault();grab.oncontextmenu=e=>e.preventDefault(); // 끌어도 커서와 키보드가 그대로 있다
+grab.addEventListener('pointerdown',e=>{if(haul)return endHaul(false);if(e.button||!e.isPrimary||row===null)return;
+  haul={id:cur,touch:e.pointerType!=='mouse',pid:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};grab.setPointerCapture(e.pointerId)});
+addEventListener('pointermove',e=>{const d=haul;if(!d||e.pointerId!==d.pid)return;d.x=e.clientX;d.y=e.clientY;
+  if(d.on)seekLine();else if(Math.hypot(d.x-d.x0,d.y-d.y0)>=5)startHaul()});
+addEventListener('pointerup',e=>{if(haul&&e.pointerId===haul.pid)endHaul(true)});
+addEventListener('pointercancel',e=>{if(haul&&e.pointerId===haul.pid)endHaul(false)});
+body.parentNode.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons)aimRow(rowAt(e.clientY))});
+body.addEventListener('scroll',seatGrab,{passive:true});new ResizeObserver(seatGrab).observe(body);
+
 const putLink=(id,at)=>putChip(linkChar(id),at);
 function putChip(c,at){
   body.focus({preventScroll:true});if(at)place(at.b);
@@ -843,7 +931,7 @@ const toggleDesc=()=>{body.focus({preventScroll:true});change((L,s)=>{
   const R=L.slice(i,s.b[0]+1),aim=R.filter(l=>l.t||R.length===1),on=aim.some(l=>l.k!==3);
   for(const l of aim){l.k=on?3:0;if(!on)l.d=0}return[s.a,s.b]})};
 const tick=i=>{const f=document.activeElement===body;change((L)=>{if(L[i]?.k===1||L[i]?.k===2)L[i].k=3-L[i].k;const s=f&&sel();return s?[s.a,s.b]:null})};
-function marks(){const s=sel();if(s)last=s;const e=body.childNodes[(s||last)?.a[0]];const k=e?kind(e):0;$('check').setAttribute('aria-pressed',String(k===1||k===2));$('desc').setAttribute('aria-pressed',String(k===3));
+function marks(){const s=sel();if(s)last=s;if(s&&s.b[0]!==caretRow)row=caretRow=s.b[0];seatGrab();const e=body.childNodes[(s||last)?.a[0]];const k=e?kind(e):0;$('check').setAttribute('aria-pressed',String(k===1||k===2));$('desc').setAttribute('aria-pressed',String(k===3));
   for(const[id,d]of[['in',1],['out',-1]])off(id,!(s||last)||!shift(model(),s||last,d));
   palette()}
 function showSize(n){const v=n.size||BASE;body.style.fontSize='calc('+v+'pt*var(--mag,1))';$('size').textContent=v;$('sizes').replaceChildren('가',h('small',{},String(v)));off('smaller',v===SIZES[0]);off('bigger',v===SIZES.at(-1))}
@@ -888,9 +976,12 @@ for(const type of['copy','cut'])body.addEventListener(type,e=>{
 body.addEventListener('dragstart',e=>e.preventDefault());body.addEventListener('drop',e=>e.preventDefault());
 const circle=e=>{const l=e.target.closest?.('.todo:not(.desc)');if(!l)return null;const x=e.clientX-l.getBoundingClientRect().left,r=parseFloat(getComputedStyle(l).paddingLeft);return x<r-2&&x>r-Math.max(38,parseFloat(getComputedStyle(l).fontSize)*2+6)?l:null};
 body.addEventListener('mousedown',e=>{if(circle(e)||e.target.closest?.('.lk'))e.preventDefault()}); // 체크할 때 커서와 키보드를 건드리지 않는다
-body.addEventListener('click',e=>{const k=e.target.closest?.('.lk');if(k&&links.get(k.dataset.l).date)return changeDate(k);if(k)return follow(links.get(k.dataset.l).id);const l=circle(e);if(l)tick([...body.childNodes].indexOf(l))});
+body.addEventListener('click',e=>{const k=e.target.closest?.('.lk'),n=e.target.closest?.('.ln');if(n)aimRow([...body.childNodes].indexOf(n));
+  if(k&&links.get(k.dataset.l).rule&&!e.target.closest('u'))return; // 구분선의 선을 누르면 손잡이만 나오고, 날짜를 누르면 달력이 열린다
+  if(k&&links.get(k.dataset.l).date)return changeDate(k);if(k)return follow(links.get(k.dataset.l).id);const l=circle(e);if(l)tick([...body.childNodes].indexOf(l))});
 body.addEventListener('keydown',e=>{
   if(e.key==='Tab'&&!e.isComposing&&!e.ctrlKey&&!e.altKey){const s=sel();if(s&&read().slice(s.a[0],s.b[0]+1).some(l=>l.k)){e.preventDefault();indent(e.shiftKey?-1:1)}return}
+  if(e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&/^Arrow(Up|Down)$/.test(e.code)){e.preventDefault();return nudge(e.code==='ArrowUp'?-1:1)}
   if(e.isComposing||!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
   if(k==='z'||k==='y'){e.preventDefault();travel(k==='y'||e.shiftKey?1:-1)}
   else if(k==='enter'){e.preventDefault();const s=sel();if(s)tick(s.a[0])}
@@ -903,7 +994,7 @@ function fill(n){$('title').value=n.title;if(shown!==n.id||!base||encode(base)!=
 function open(id,hops=[],swap=false){
   const n=note(id);if(!n)return close();
   if(cur&&cur!==id)leave();
-  endCarry();trail=hops;crumb();cur=id;shown=last=pal=pen[0]=pen[1]=null;fill(n);state('저장됨');body.scrollTop=0;
+  endCarry();trail=hops;crumb();cur=id;shown=last=pal=pen[0]=pen[1]=row=caretRow=null;fill(n);state('저장됨');body.scrollTop=0;
   $('home').hidden=true;$('edit').hidden=false;stay();
   if(location.hash!=='#note-'+id)swap?location.replace('#note-'+id):location.hash='note-'+id;
 }
@@ -1000,6 +1091,7 @@ let toastT;
 function toast(t,undo,label='되돌리기'){
   clearTimeout(toastT);const el=$('toast');
   el.replaceChildren(h('span',{},t),undo?btn(label,()=>{el.hidden=true;undo()}):'');
+  el.style.bottom=cur&&$('edit').style.paddingBottom?'calc('+$('edit').style.paddingBottom+' + 12px)':''; // 화면 키보드에 가리지 않게
   el.hidden=false;toastT=setTimeout(()=>el.hidden=true,undo?8000:3500);
 }
 
@@ -1237,7 +1329,7 @@ $('check').onclick=toggleList;$('smaller').onclick=()=>resize(-1);$('bigger').on
 $('title').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();body.focus();place([0,0])}};
 $('folderOf').onchange=e=>{const n=note(cur);n.folder=e.target.value||null;delete n.sample;save()};
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)merge(await f.text())};
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing&&!dlg.open){if(drag)endDrag(false);else if(pull)endPull(false);else if(carry)endCarry();else if(cur)close();else drawer(false)}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing&&!dlg.open){if(drag)endDrag(false);else if(pull)endPull(false);else if(haul)endHaul(false);else if(carry)endCarry();else if(cur)close();else drawer(false)}});
 addEventListener('hashchange',route);
 $('panes').onclick=choosePanes;addEventListener('resize',()=>{layout();setTimeout(layout,300)}); // 접고 펼 때 screen 값이 늦게 바뀌기도 한다
 /* 화면 키보드: 쓰는 줄이 키보드 뒤에 있으면 앱이 화면 전체를 밀어 올려 도구가 사라진다.
@@ -1293,7 +1385,7 @@ Object.defineProperty(app,'S',{get:()=>S});
 Object.assign(app,{ui,note,folder,uid,clean,blank,words,save,saveUi,paintLook,flush,toast,h,btn,show,dlg,
   unsaved:()=>dirty,editing:id=>cur===id,
   // 끌거나 창을 연 동안에는 아무것도 바꾸지 않고, 쓰고 있는 메모는 글자 조합과 저장이 끝난 뒤에 바꾼다
-  busy:id=>id?id===cur&&(composing||dirty||!!carry):!!(drag||pull||dlg.open&&!dlg.querySelector('#sync,#syncRow')),
+  busy:id=>id?id===cur&&(composing||dirty||!!carry||!!haul):!!(drag||pull||haul||dlg.open&&!dlg.querySelector('#sync,#syncRow')),
   reload(){if(dirty)return;try{const s=clean(JSON.parse(localStorage.getItem(KEY)));if(JSON.stringify(s)===JSON.stringify(S))return;S=s;app.refresh({changed:new Set(['n-'+cur]),gone:new Set()})}catch{}},
   dropSample(){ // 예시는 기기마다 들어 있으므로 올리지 않고 지운다. 고친 메모가 든 폴더와 열어 둔 메모는 남긴다
     if(![...S.notes,...S.folders].some(x=>x.sample))return;
