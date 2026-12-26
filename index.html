@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:light dark;
+:root{color-scheme:light dark;--sheet:860px;
  --paper:light-dark(#ffffff,#1b1a17);--ink:light-dark(#1d1b16,#f3efe4);--soft:light-dark(#68635a,#aaa495);
  --pad:light-dark(#ffd95c,#33290c);--pad-on:light-dark(#fff3c4,#5a4814);--pad-soft:light-dark(#5c4a0c,#d3bf83);
  /* 설정에서 바꾸는 색(paintLook). 아래는 기본값이다 */
@@ -120,7 +120,7 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 #state{margin-left:auto;font-size:14px;color:var(--pad-soft);white-space:nowrap}
 #state.bad{color:var(--bad);font-weight:700}
 .head{flex:none}.page{flex:1;min-height:0}
-.sheet{display:flex;flex-direction:column;width:100%;max-width:860px;margin:0 auto;padding:20px 24px 0 64px;position:relative}
+.sheet{display:flex;flex-direction:column;width:100%;max-width:var(--sheet);margin:0 auto;padding:20px 24px 0 64px;position:relative}
 .page{padding-top:6px}
 .sheet::before{content:"";position:absolute;inset:0 auto 0 48px;width:1px;background:var(--margin)}
 #title{border:0;background:none;outline:0;font-size:30px;font-weight:700;line-height:1.2;letter-spacing:-.02em;padding:4px 0;width:100%}
@@ -176,7 +176,7 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 .c1{color:var(--c1)}.h1{background:var(--h1)}.c2{color:var(--c2)}.h2{background:var(--h2)}.c3{color:var(--c3)}.h3{background:var(--h3)}.c4{color:var(--c4)}.h4{background:var(--h4)}.c5{color:var(--c5)}.h5{background:var(--h5)}.c6{color:var(--c6)}.h6{background:var(--h6)}
 .m{border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 #fmt,#pal,.bar{flex:none}
-#pal{display:flex;gap:2px;padding:2px max(16px,calc((100% - 860px)/2 + 52px));border-bottom:1px solid var(--line);overflow-x:auto}
+#pal{display:flex;gap:2px;padding:2px max(16px,calc((100% - var(--sheet))/2 + 52px));border-bottom:1px solid var(--line);overflow-x:auto}
 #pal button{width:44px;flex:none;display:grid;place-items:center;border-radius:8px}
 #pal button[aria-pressed=true]{background:var(--line)}
 #pal i{width:26px;height:26px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:var(--v)}
@@ -186,7 +186,7 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 #color u{border-bottom:4px solid var(--v,var(--ink))}
 #mark u{background:var(--v,transparent);border-radius:3px;line-height:22px;border:1px dashed var(--v,var(--soft))}
 ::highlight(c0){color:var(--ink)}::highlight(h0){background-color:var(--paper)}::highlight(c1){color:var(--c1)}::highlight(h1){background-color:var(--h1)}::highlight(c2){color:var(--c2)}::highlight(h2){background-color:var(--h2)}::highlight(c3){color:var(--c3)}::highlight(h3){background-color:var(--h3)}::highlight(c4){color:var(--c4)}::highlight(h4){background-color:var(--h4)}::highlight(c5){color:var(--c5)}::highlight(h5){background-color:var(--h5)}::highlight(c6){color:var(--c6)}::highlight(h6){background-color:var(--h6)}
-#fmt{display:flex;align-items:center;gap:4px;padding:2px max(16px,calc((100% - 860px)/2 + 52px));border-block:1px solid var(--line);background:var(--paper)}
+#fmt{display:flex;align-items:center;gap:4px;padding:2px max(16px,calc((100% - var(--sheet))/2 + 52px));border-block:1px solid var(--line);background:var(--paper)}
 #fmt button{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;min-width:44px;border-radius:8px;white-space:nowrap}
 #fmt button:hover{background:color-mix(in srgb,var(--tint) 30%,transparent)}
 #fmt button[aria-pressed=true]{background:var(--pad);color:var(--pad-ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 18%,transparent);font-weight:700}
@@ -196,7 +196,7 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 #smaller{font-size:14px}#bigger{font-size:20px}
 #sizeBox{display:contents}#sizes{display:none!important}#sizes small{font-size:12px;margin-left:1px;font-variant-numeric:tabular-nums}
 /* 이월: 편집 도구 자리에 고르는 줄이 나오고, 본문은 고르기용 사본으로 바뀐다 */
-#carryBar{flex:none;display:grid;gap:4px;padding:6px max(16px,calc((100% - 860px)/2 + 52px));border-block:1px solid var(--line);font-size:15px}
+#carryBar{flex:none;display:grid;gap:4px;padding:6px max(16px,calc((100% - var(--sheet))/2 + 52px));border-block:1px solid var(--line);font-size:15px}
 #carryBar p{margin:0;padding:4px 0}#carryBar>div{display:flex;gap:6px;align-items:center}#carryBar button{border-radius:10px;padding:0 10px;white-space:nowrap}
 #carryBar .to button{flex:1;border:1px solid var(--line)}#carryBar .to button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:700}
 #carryBar .run i{flex:1}#carryAll{display:flex;align-items:center;gap:8px;padding-left:2px!important}#carryBar button:disabled{opacity:.4;cursor:default}
@@ -305,6 +305,28 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
 /* 좁은 화면: 단추가 남는 폭을 똑같이 나눠 가져 누를 자리를 가장 넓게 쓴다 */
 @media(max-width:560px){#fmt{padding-inline:4px}#fmt i{display:none}#fmt button{flex:1 1 0;min-width:0;padding:0}}
 @media(max-width:380px){#fmt button svg{width:19px;height:19px}#color u,#mark u{padding:0 2px}}
+/* 아이패드(html.ipad): 폴드폰보다 멀리서 보는 큰 화면이라 본문을 넓게 펴고 글자와 도구를 키운다. --mag는 본문 글자가 보이는 배율이고, 저장된 크기는 그대로다 */
+.ipad{--mag:1.2}
+.ipad #edit:not(.tight) #body{padding-bottom:140px}
+@media(min-width:700px){
+ .ipad{--mag:1.35;--sheet:1080px}
+ .ipad body{font-size:18px}
+ .ipad .icon svg,.ipad .row svg,.ipad #side footer svg,.ipad .bar svg,.ipad #fmt svg{width:23px;height:23px}.ipad .row .tog svg{width:18px;height:18px}
+ .ipad #side header{padding:16px 10px 10px 22px}.ipad #side h1{font-size:23px}
+ .ipad .row button,.ipad #side footer button{min-height:50px}.ipad .row small{font-size:16px}
+ .ipad .top{padding:18px 28px 10px}.ipad .top h2{font-size:34px}.ipad .tools{padding:4px 28px 12px}.ipad .find input{height:48px}.ipad .tools select{height:50px;padding:0 12px}
+ .ipad .note-bar{margin-inline:28px;font-size:16px}.ipad #notes{padding-inline:16px}.ipad #notes h3{font-size:16px}
+ .ipad .card{padding:15px 12px}.ipad .card b{font-size:20px}.ipad .card p{margin:3px 0 8px}.ipad .card small{font-size:16px}
+ .ipad #addNote{width:52px;height:52px}.ipad #addNote svg{width:46px;height:46px}
+ .ipad .bar{padding:10px 20px}.ipad .bar select{height:48px;flex-basis:300px}.ipad #state{font-size:16px}
+ .ipad .sheet{padding:24px 36px 0 72px}.ipad .page{padding-top:8px}.ipad .sheet::before{left:54px}
+ .ipad #title{font-size:36px}.ipad #when{font-size:16px}
+ .ipad #fmt{padding:4px max(16px,calc((100% - var(--sheet))/2 + 58px));gap:6px}.ipad #fmt button{min-width:48px;min-height:48px}
+ .ipad #color u,.ipad #mark u{font-size:19px;line-height:23px}.ipad #mark u{line-height:25px}.ipad #smaller{font-size:16px}.ipad #bigger{font-size:23px}.ipad #sizes small{font-size:14px}
+ .ipad #carryBar{font-size:17px;padding-block:10px}.ipad #pal button{width:52px;min-height:50px}.ipad #pal i{width:30px;height:30px}
+ .ipad dialog{width:min(480px,calc(100vw - 32px));padding:24px}.ipad dialog h2{font-size:23px}
+}
+@media(min-width:1000px){.ipad{--mag:1.45;--sheet:1320px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -348,6 +370,9 @@ const paths={folder:'M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v8
 const svg=n=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS('http://www.w3.org/2000/svg','path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');p.setAttribute('d',paths[n]);if(n==='more')p.setAttribute('stroke-width','3');s.append(p);return s};
 // 사용자 글은 항상 텍스트로만 넣는다
 const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(props))k in e?e[k]=v:e.setAttribute(k,v);e.append(...kids.filter(k=>k!=null));return e};
+// 아이패드는 자신을 맥으로 알리므로 손가락 입력이 되는지까지 본다
+const IPAD=/iPad/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+document.documentElement.classList.toggle('ipad',IPAD);
 const app=window.memoApp={}; // 웹앱의 동기화(web/sync.js)가 쓰는 연결부. 없으면 아무 일도 하지 않는다
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
@@ -496,11 +521,11 @@ const wide=()=>document.documentElement.clientWidth, unfolded=()=>Math.min(scree
 const slot=()=>wide()<540?'narrow':'wide', MIN=[112,160];
 let two=null;
 const fitSide=x=>Math.round(Math.max(MIN[0],Math.min(x,wide()-MIN[1])));
-function sideWidth(){const w=wide(),k=ui.split?.[slot()];return fitSide(k>0&&k<1?k*w:w<540?w*.4:w<=760?Math.max(220,Math.min(w*.38,290)):Math.max(236,Math.min(w*.3,310)))}
+function sideWidth(){const w=wide(),k=ui.split?.[slot()];return fitSide(k>0&&k<1?k*w:w<540?w*.4:w<=760?Math.max(220,Math.min(w*.38,290)):IPAD?Math.max(270,Math.min(w*.28,370)):Math.max(236,Math.min(w*.3,310)))}
 function setSide(px){document.documentElement.style.setProperty('--side',px+'px');$('split').setAttribute('aria-valuenow',Math.round(px/wide()*100))}
 function layout(){
   const w=wide();if(!w)return;
-  const pick=ui.panes?.[unfolded()?'open':'fold'],now=w>=300&&(pick?pick===2:w>=540||unfolded()&&w>=340);
+  const pick=ui.panes?.[unfolded()?'open':'fold'],now=w>=300&&(pick?pick===2:w>=540||!IPAD&&unfolded()&&w>=340);
   if(now!==two){two=now;endDrag(false);drawer(false);document.body.classList.toggle('one',!two);
     $('panes').setAttribute('aria-label',two?'폴더 숨기기':'폴더와 메모 나란히 보기');$('panes').title=$('panes').getAttribute('aria-label')}
   $('panes').hidden=w<300;if(!document.body.classList.contains('sizing'))setSide(sideWidth()); // 끄는 중에는 손을 따른다
@@ -821,7 +846,7 @@ const tick=i=>{const f=document.activeElement===body;change((L)=>{if(L[i]?.k===1
 function marks(){const s=sel();if(s)last=s;const e=body.childNodes[(s||last)?.a[0]];const k=e?kind(e):0;$('check').setAttribute('aria-pressed',String(k===1||k===2));$('desc').setAttribute('aria-pressed',String(k===3));
   for(const[id,d]of[['in',1],['out',-1]])off(id,!(s||last)||!shift(model(),s||last,d));
   palette()}
-function showSize(n){const v=n.size||BASE;body.style.fontSize=v+'pt';$('size').textContent=v;$('sizes').replaceChildren('가',h('small',{},String(v)));off('smaller',v===SIZES[0]);off('bigger',v===SIZES.at(-1))}
+function showSize(n){const v=n.size||BASE;body.style.fontSize='calc('+v+'pt*var(--mag,1))';$('size').textContent=v;$('sizes').replaceChildren('가',h('small',{},String(v)));off('smaller',v===SIZES[0]);off('bigger',v===SIZES.at(-1))}
 function resize(d){const n=note(cur),v=SIZES[SIZES.indexOf(n.size||BASE)+d];if(!v)return;v===BASE?delete n.size:n.size=v;delete n.sample;showSize(n);save()}
 
 body.addEventListener('beforeinput',e=>{
@@ -1218,22 +1243,24 @@ $('panes').onclick=choosePanes;addEventListener('resize',()=>{layout();setTimeou
 /* 화면 키보드: 쓰는 줄이 키보드 뒤에 있으면 앱이 화면 전체를 밀어 올려 도구가 사라진다.
    그래서 키보드가 덮는 만큼 아래를 비워, 쓰는 줄이 늘 도구와 키보드 사이에 오게 한다 */
 {
-  // 앱이 화면을 줄여 주거나(resize) 보이는 영역을 알려 주면(visualViewport) 그 값을 쓰고, 둘 다 없으면 어림한 높이를 쓴다(guess)
-  const box=$('edit'),vv=window.visualViewport,full={};let touch=false,guess=false,timer;
+  // 앱이 화면을 줄여 주거나(resize) 보이는 영역을 알려 주면(visualViewport) 그 값을 쓰고, 둘 다 없으면 어림한 높이를 쓴다(guess).
+  // 따로 연 웹앱은 늘 알려 주므로 다른 앱 안에 끼어 있을 때만 어림하고, 외장 키보드를 쓰면(hard) 화면 키보드가 없으니 비우지 않는다
+  const box=$('edit'),vv=window.visualViewport,full={};let touch=false,guess=false,hard=false,timer;const framed=parent!==window;
   const flat=()=>vv&&Math.abs(vv.scale-1)<.01;
   const cover=()=>flat()?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
   const height=()=>innerHeight-(flat()?Math.max(0,Math.round(innerHeight-vv.height)):0);
   const shrunk=()=>(full[innerWidth]||0)-height()>110;
   const fit=()=>{
     const w=innerWidth;full[w]=Math.max(full[w]||0,height());
-    if(shrunk()){clearTimeout(timer);guess=false;if(document.activeElement===body&&!ui.keyboard){ui.keyboard=true;saveUi()}}
+    if(shrunk()){clearTimeout(timer);guess=hard=false;if(document.activeElement===body&&!ui.keyboard){ui.keyboard=true;saveUi()}}
     const top=flat()?Math.max(0,Math.round(vv.offsetTop)):0,low=Math.max(cover(),guess?Math.round(Math.min(screen.height*.45,innerHeight*.55)):0);
     box.style.paddingTop=top?top+'px':'';box.style.paddingBottom=low?low+'px':'';box.classList.toggle('tight',innerHeight-top-low<430);
     if(document.activeElement===body)reveal();
   };
   addEventListener('pointerdown',e=>touch=e.pointerType==='touch',true);
-  body.addEventListener('focus',()=>{clearTimeout(timer);if(touch)timer=setTimeout(()=>{fit();if(document.activeElement===body&&!shrunk()){guess=true;fit()}},ui.keyboard?900:30)});
+  body.addEventListener('focus',()=>{clearTimeout(timer);if(touch&&framed&&!hard)timer=setTimeout(()=>{fit();if(document.activeElement===body&&!shrunk()){guess=true;fit()}},ui.keyboard?900:30)});
   body.addEventListener('blur',()=>{clearTimeout(timer);setTimeout(()=>{if(document.activeElement!==body&&guess){guess=false;fit()}},200)});
+  addEventListener('keydown',e=>{if(IPAD&&!hard&&e.isTrusted&&/^(Key[A-Z]|Digit\d|Arrow\w+|(Meta|Control|Alt)\w+)$/.test(e.code)&&!shrunk()){hard=true;clearTimeout(timer);if(guess){guess=false;fit()}}},true);
   addEventListener('resize',fit);vv?.addEventListener('resize',fit);vv?.addEventListener('scroll',fit);
   addEventListener('scroll',()=>{if(scrollY||scrollX)scrollTo(0,0)});fit(); // 페이지 자체는 움직이지 않는다
 }
