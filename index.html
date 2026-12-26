@@ -73,7 +73,8 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .row.drop{box-shadow:inset 0 0 0 2px var(--pad-ink)}
 .dragging,.dragging *{cursor:grabbing!important}
 #ghost{position:fixed;left:0;top:0;z-index:10;pointer-events:none;display:flex;align-items:center;gap:8px;max-width:220px;padding:10px 14px;border-radius:10px;background:var(--paper);color:var(--ink);font-weight:700;box-shadow:0 8px 24px #0005}
-#ghost span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ghost small{display:block;font-weight:400;font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ghost small:empty{display:none}#slot.folders{background:var(--pad-ink)}
+#ghost span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row small{color:var(--pad-soft);font-size:14px;font-weight:400;padding-inline:6px;font-variant-numeric:tabular-nums}
 .row .none{width:44px;flex:none}
 #side footer{padding:8px;display:grid;gap:2px}
@@ -379,14 +380,15 @@ const encode=(L,a='- [ ] ',b='- [x] ',c='- [i] ',out=linkSave)=>out(L.map(l=>(l.
 const plain=b=>encode(parse(b),'○ ','✓ ','ⓘ ',t=>unlink(t,linkName));
 const words=b=>unlink(parse(b).map(l=>l.t).join('\n'),c=>isRule(c)||isStamp(c)?'':linkName(c)).trim();
 const blank=n=>!n.title.trim()&&!words(n.body)&&!n.body.includes('[[line:');
-// folders: {id,name,parent,open}   notes: {id,folder,title,body,created,updated,size?,order?}
+// folders: {id,name,parent,open,order?} order는 같은 부모 안에서 끌어서 정한 순서. 정한 적이 없으면 이름 순
+// notes: {id,folder,title,body,created,updated,size?,order?}
 // order는 사용자 지정 순서(작을수록 위). 모든 메모가 한 줄로 이어지고, 폴더 목록은 그중 일부만 보여준다
 // body는 글자 그대로이고, 체크리스트 줄은 '- [ ] 할 일' 또는 '- [x] 한 일', 설명 줄은 '- [i] 설명'으로 저장하고, 한 단계 들여쓸 때마다 앞에 빈칸 두 개를 둔다. size는 pt, 없으면 9
 // fmt는 글자색과 형광펜: {줄 번호: '3A5C'} = 3글자는 A, 5글자는 C 모양. 모양 글자는 NONE + 색 + 7*형광펜
 function clean(d){
   if(!d||!Array.isArray(d.folders)||!Array.isArray(d.notes))throw Error('형식이 다름');
   const str=v=>typeof v==='string'?v:'', num=v=>Number.isFinite(v)?v:Date.now(), ok=x=>x&&/^[a-z0-9-]+$/i.test(x.id);
-  const folders=d.folders.filter(ok).map(f=>({id:f.id,name:str(f.name)||'이름 없는 폴더',parent:f.parent||null,open:f.open!==false,...(f.sample&&{sample:true})}));
+  const folders=d.folders.filter(ok).map(f=>({id:f.id,name:str(f.name)||'이름 없는 폴더',parent:f.parent||null,open:f.open!==false,...(Number.isFinite(f.order)&&{order:f.order}),...(f.sample&&{sample:true})}));
   const by=new Map(folders.map(f=>[f.id,f]));
   for(const f of folders){const seen=new Set([f.id]);let p=f.parent;while(p){if(!by.has(p)||seen.has(p)){f.parent=null;break}seen.add(p);p=by.get(p).parent}}
   const notes=d.notes.filter(ok).map(n=>({id:n.id,folder:by.has(n.folder)?n.folder:null,title:str(n.title),body:str(n.body),created:num(n.created),updated:num(n.updated),...(Number.isFinite(n.order)&&{order:n.order}),...(SIZES.includes(n.size)&&{size:n.size}),...packed(n.fmt),...(n.sample&&{sample:true})}));
@@ -407,7 +409,7 @@ try{const raw=localStorage.getItem(KEY);
 try{Object.assign(ui,JSON.parse(localStorage.getItem(UI))||{})}catch{}
 S??=seed();
 const folder=id=>S.folders.find(f=>f.id===id), note=id=>S.notes.find(n=>n.id===id);
-const kids=p=>S.folders.filter(f=>f.parent===p).sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}));
+const kids=p=>S.folders.filter(f=>f.parent===p).sort((a,b)=>(a.order??Infinity)-(b.order??Infinity)||a.name.localeCompare(b.name,'ko',{numeric:true}));
 const under=id=>[id,...kids(id).flatMap(f=>under(f.id))];
 const path=id=>{const f=folder(id);return f?(f.parent?path(f.parent)+' / ':'')+f.name:'폴더 없음'};
 const flat=(p=null,d=0)=>kids(p).flatMap(f=>[[f,d],...flat(f.id,d+1)]);
@@ -919,7 +921,7 @@ function askName(head,value,done){
 }
 function addFolder(parent=null){
   askName(parent?folder(parent).name+'에 하위 폴더 만들기':'새 폴더','',name=>{
-    const f={id:uid(),name,parent,open:true};S.folders.push(f);if(parent)folder(parent).open=true;
+    const f={id:uid(),name,parent,open:true};S.folders.push(f);seat(f);if(parent)folder(parent).open=true;
     ui.folder=f.id;saveUi();save();draw()});
 }
 function folderMenu(f){
@@ -929,13 +931,20 @@ function folderMenu(f){
     btn('다른 폴더로 옮기기',()=>moveFolder(f)),
     btn('폴더 삭제',()=>removeFolder(f),'danger')),h('div',{className:'end'},cancel()));
 }
-function putFolder(f,to){ // to가 null이면 맨 위
-  const from=f.parent,was=to&&folder(to).open;
-  f.parent=to;if(to)folder(to).open=true;save();draw();
-  toast(to?f.name+' 폴더를 '+folder(to).name+' 안으로 옮겼어요':f.name+' 폴더를 맨 위로 옮겼어요',()=>{
+function seat(f,next){ // 같은 부모 안의 자리: next 폴더 바로 위, null이면 맨 아래. undefined면 순서를 정해 둔 곳에서는 맨 아래, 아니면 이름 순
+  const g=kids(f.parent).filter(x=>x!==f);
+  if(next===undefined&&!g.some(x=>x.order!==undefined)){delete f.order;return}
+  const at=g.findIndex(x=>x.id===next);g.splice(at<0?g.length:at,0,f);g.forEach((x,i)=>x.order=i);
+}
+function putFolder(f,to,next){ // to가 null이면 맨 위 단계
+  const from=f.parent,was=to&&folder(to).open,orders=new Map(S.folders.map(x=>[x.id,x.order]));
+  f.parent=to;seat(f,next);if(to)folder(to).open=true;save();draw();
+  toast(to===from?f.name+' 폴더의 순서를 바꿨어요':to?f.name+' 폴더를 '+folder(to).name+' 안으로 옮겼어요':f.name+' 폴더를 맨 위 단계로 옮겼어요',()=>{
     const g=folder(f.id);if(!g)return;
     if(to&&folder(to))folder(to).open=was;
-    g.parent=folder(from)&&!under(g.id).includes(from)?from:null;save();draw()});
+    g.parent=folder(from)&&!under(g.id).includes(from)?from:null;
+    for(const x of S.folders)if(orders.has(x.id)){const o=orders.get(x.id);o===undefined?delete x.order:x.order=o}
+    save();draw()});
 }
 function moveFolder(f){
   const s=h('select',{id:'moveTo','aria-label':'옮길 위치'},...options(f.parent,new Set(under(f.id)),'맨 위'));
@@ -967,6 +976,7 @@ function toast(t,undo,label='되돌리기'){
 }
 
 /* ---------- 폴더 끌어 옮기기 ---------- */
+// 폴더의 가운데에 놓으면 그 안으로, 폴더와 폴더 사이(위아래 가장자리)에 놓으면 그 자리로 옮긴다
 // 마우스는 바로 끌고, 터치는 길게 눌러야 끌린다(그냥 밀면 목록이 스크롤된다)
 let drag=null,dragged=false;
 const tree=$('tree');
@@ -974,15 +984,15 @@ function endDrag(drop){
   const d=drag;if(!d)return;drag=null;
   clearTimeout(d.hold);clearTimeout(d.wait);clearInterval(d.roll);
   if(!d.on)return;
-  d.ghost.remove();document.body.classList.remove('dragging');
+  d.ghost.remove();d.line.remove();document.body.classList.remove('dragging');
   dragged=true;setTimeout(()=>dragged=false,50);
   drawTree();
-  if(drop&&d.to!==undefined&&folder(d.f.id)&&(d.to===null||folder(d.to)))putFolder(folder(d.f.id),d.to);
+  if(drop&&d.to!==undefined&&folder(d.f.id)&&(d.to===null||folder(d.to)))putFolder(folder(d.f.id),d.to,d.next);
 }
 function lift(){
   const d=drag;if(!d||d.on)return;
   d.on=true;d.no=new Set(under(d.f.id));
-  d.ghost=h('div',{id:'ghost'},svg('folder'),h('span',{},d.f.name));document.body.append(d.ghost);
+  d.ghost=h('div',{id:'ghost'},svg('folder'),h('div',{},h('span',{},d.f.name),h('small',{})));d.line=h('div',{id:'slot',className:'folders',hidden:true});document.body.append(d.ghost,d.line);
   document.body.classList.add('dragging');d.row.classList.add('lift');
   if(d.f.parent)tree.querySelector('[data-id=all] .name span').textContent='맨 위로 빼기';
   d.roll=setInterval(()=>{const b=tree.getBoundingClientRect(),v=d.y<b.top+36?-9:d.y>b.bottom-36?9:0;if(v){tree.scrollTop+=v;aim()}},16);
@@ -992,14 +1002,28 @@ function aim(){
   const d=drag;
   d.ghost.style.transform='translate('+Math.max(4,Math.min(d.x+12,innerWidth-d.ghost.offsetWidth-4))+'px,'+(d.y-(d.touch?60:-10))+'px)';
   const el=document.elementFromPoint(d.x,d.y),row=el?.closest('#tree .row'),id=row?.dataset.id;
-  let to,mark=null; // undefined: 놓을 수 없는 자리
-  if(folder(id)){if(!d.no.has(id)){to=id;mark=row}}
-  else if(id==='all'||!row&&el?.closest('#tree')){to=null;mark=tree.querySelector('[data-id=all]')}
-  if(to===d.f.parent){to=undefined;mark=null}
-  d.to=to;
+  // to: 새 부모(undefined면 놓을 수 없는 자리), next: 이 폴더 바로 위로(null 맨 아래, undefined 안으로 넣기)
+  let to,next,mark=null,edge=null; // edge: 검은 선을 그을 [줄, 아래쪽인지, 들여쓰기를 맞출 줄]
+  const rows=[...tree.querySelectorAll('.row')].filter(r=>r.offsetParent&&folder(r.dataset.id)),between=(p,n,line)=>{to=p;next=n;edge=line};
+  const part=row?(d.y-row.getBoundingClientRect().top)/row.offsetHeight:0,lastTop=()=>rows.findLast(r=>folder(r.dataset.id).parent===null);
+  if(folder(id)){const f=folder(id),sib=kids(f.parent);
+    if(part<.3)between(f.parent,id,[row,false,row]);
+    else if(part>.7){const c=f.open?kids(id):[],first=c.length&&rows.find(r=>r.dataset.id===c[0].id);
+      first?between(id,c[0].id,[row,true,first]):between(f.parent,sib[sib.indexOf(f)+1]?.id??null,[row,true,row])}
+    else{to=id;mark=row}}
+  else if(id==='all'&&(part>.6||!d.f.parent)&&rows[0])between(null,rows[0].dataset.id,[rows[0],false,rows[0]]);
+  else if(id==='all'){to=null;mark=row}
+  else if(el?.closest('#tree')&&rows.length)between(null,null,[rows.at(-1),true,lastTop()]);
+  if(d.no.has(to))to=undefined;
+  if(to!==undefined&&to===d.f.parent){const sib=kids(to),i=sib.indexOf(d.f);if(next===undefined||next===d.f.id||next===(sib[i+1]?.id??null))to=undefined} // 제자리
+  if(to===undefined)mark=edge=null;
+  d.to=to;d.next=next;d.line.hidden=!edge;
+  if(edge){const r=edge[0].getBoundingClientRect(),b=tree.getBoundingClientRect(),x=edge[2].getBoundingClientRect().left+parseFloat(getComputedStyle(edge[2]).paddingLeft)+8,y=edge[1]?r.bottom:r.top;
+    Object.assign(d.line.style,{left:x+'px',width:r.right-x-4+'px',top:Math.max(b.top+1,Math.min(y,b.bottom-3))-1.5+'px'})}
+  d.ghost.querySelector('small').textContent=to===undefined?'':edge?(to===d.f.parent?'여기로 순서 바꾸기':to?folder(to).name+' 안의 이 자리로':'맨 위 단계의 이 자리로'):to?folder(to).name+' 안에 넣기':'맨 위 단계로 빼기';
   for(const r of tree.querySelectorAll('.drop'))if(r!==mark)r.classList.remove('drop');
   mark?.classList.add('drop');
-  const over=folder(id)&&!d.no.has(id)?id:null;
+  const over=!edge&&part>=.3&&part<=.7&&folder(id)&&!d.no.has(id)?id:null;
   if(over!==d.over){ // 접힌 폴더 위에 잠시 머물면 펼친다
     d.over=over;clearTimeout(d.wait);
     if(over&&!folder(over).open&&kids(over).length)d.wait=setTimeout(()=>{
@@ -1028,6 +1052,11 @@ addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.pid)endDrag(true)})
 addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.pid)endDrag(false)});
 addEventListener('blur',()=>endDrag(false));
 tree.addEventListener('touchmove',e=>{if(drag?.on&&e.cancelable)e.preventDefault()},{passive:false});
+tree.addEventListener('keydown',e=>{ // Alt+위/아래: 키보드로 순서 바꾸기
+  const id=e.target.closest('.row')?.dataset.id,f=folder(id);if(!f||!e.altKey||!/^Arrow(Up|Down)$/.test(e.key))return;
+  e.preventDefault();const g=kids(f.parent),i=g.indexOf(f),up=e.key==='ArrowUp';if(up?!i:i===g.length-1)return;
+  putFolder(f,f.parent,up?g[i-1].id:g[i+2]?.id??null);tree.querySelector('[data-id="'+id+'"] .name').focus();
+});
 tree.addEventListener('contextmenu',e=>{if(drag?.touch)e.preventDefault()});
 tree.addEventListener('click',e=>{if(dragged){dragged=false;e.stopPropagation();e.preventDefault()}},true);
 
