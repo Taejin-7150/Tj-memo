@@ -79,6 +79,8 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .row .none{width:44px;flex:none}
 #side footer{padding:8px;display:grid;gap:2px}
 #side footer button{display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:10px;text-align:start}
+#settings.alert::after{content:"!";flex:none;width:18px;height:18px;border-radius:50%;background:var(--bad);color:var(--pad);font:700 13px/18px sans-serif;text-align:center}
+#syncRow{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;width:100%;min-height:48px;padding:8px 12px;margin-bottom:14px;border:1px solid var(--line);border-radius:10px;text-align:start}#syncRow small{font-size:14px}
 #side footer button:hover{background:var(--pad-on);color:var(--on-ink)}
 #shade{display:none}
 
@@ -346,6 +348,7 @@ const paths={folder:'M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v8
 const svg=n=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS('http://www.w3.org/2000/svg','path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');p.setAttribute('d',paths[n]);if(n==='more')p.setAttribute('stroke-width','3');s.append(p);return s};
 // 사용자 글은 항상 텍스트로만 넣는다
 const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(props))k in e?e[k]=v:e.setAttribute(k,v);e.append(...kids.filter(k=>k!=null));return e};
+const app=window.memoApp={}; // 웹앱의 동기화(web/sync.js)가 쓰는 연결부. 없으면 아무 일도 하지 않는다
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 /* ---------- 데이터 ---------- */
@@ -407,7 +410,7 @@ try{const raw=localStorage.getItem(KEY);
   if(raw){try{S=clean(JSON.parse(raw))}catch{localStorage.setItem(KEY+'.broken-'+Date.now(),raw);broken='저장된 메모를 읽지 못했어요. 원본은 지우지 않고 따로 보관했어요.'}}
 }catch{broken='이 브라우저에서는 저장할 수 없어요. 창을 닫으면 메모가 사라져요.'}
 try{Object.assign(ui,JSON.parse(localStorage.getItem(UI))||{})}catch{}
-S??=seed();
+if(!S){S=seed();try{localStorage.removeItem('simple-memo.sync')}catch{}} // 메모를 잃은 채로 동기화하면 지운 것으로 보이므로 처음부터 다시 받게 한다
 const folder=id=>S.folders.find(f=>f.id===id), note=id=>S.notes.find(n=>n.id===id);
 const kids=p=>S.folders.filter(f=>f.parent===p).sort((a,b)=>(a.order??Infinity)-(b.order??Infinity)||a.name.localeCompare(b.name,'ko',{numeric:true}));
 const under=id=>[id,...kids(id).flatMap(f=>under(f.id))];
@@ -416,7 +419,7 @@ const flat=(p=null,d=0)=>kids(p).flatMap(f=>[[f,d],...flat(f.id,d+1)]);
 
 function save(){
   clearTimeout(timer);dirty=false;
-  try{localStorage.setItem(KEY,JSON.stringify(S));state('저장됨');if(!broken)$('warn').hidden=true;return true}
+  try{localStorage.setItem(KEY,JSON.stringify(S));state('저장됨');if(!broken)$('warn').hidden=true;app.changed?.();return true}
   catch{state('저장 안 됨',true);warn('메모를 저장하지 못했어요. 저장 공간이 꽉 찼거나 막혀 있어요. 백업을 먼저 받아 두세요.');return false}
 }
 const COMPARE={title:(a,b)=>(a.title||words(a.body)).localeCompare(b.title||words(b.body),'ko',{numeric:true}),manual:(a,b)=>a.order-b.order||b.created-a.created,updated:(a,b)=>b.updated-a.updated,created:(a,b)=>b.created-a.created};
@@ -431,7 +434,7 @@ function moveNote(id,next){ // next 메모 바로 위로, 없으면 지금 목�
   const at=next?rest.findIndex(x=>x.id===next):rest.findIndex(x=>x.id===shown.at(-1))+1;
   rest.splice(at,0,n);rest.forEach((x,i)=>x.order=i);save();drawList();
 }
-const saveUi=()=>{try{localStorage.setItem(UI,JSON.stringify(ui))}catch{}};
+const saveUi=()=>{try{localStorage.setItem(UI,JSON.stringify(ui))}catch{}app.changed?.()};
 const state=(t,bad)=>{$('state').textContent=t;$('state').className=bad?'bad':''};
 const warn=t=>{$('warn').textContent=t;$('warn').hidden=false};
 const flush=()=>{if(dirty)save();if(cur)stay()};
@@ -1165,7 +1168,7 @@ function settings(){
   }
   function pick(){box.replaceChildren(...Object.entries({'기본색':'',...PICKS[part]}).map(([t,c])=>h('button',{type:'button','data-c':c,'aria-label':t,title:t,onclick(){set(c)}},h('i',{style:'--v:'+(c||plain(part))},''),c?null:'기본')));sync()}
   const reset=btn('모두 기본색으로',()=>{ui.look={};paintLook();saveUi();sync()});
-  show(h('h2',{},'설정'),demo,parts,box,h('label',{className:'slide'},h('span',{},'색조'),hue),h('label',{className:'slide'},h('span',{},'밝기'),light),
+  show(h('h2',{},'설정'),app.syncRow?.(),demo,parts,box,h('label',{className:'slide'},h('span',{},'색조'),hue),h('label',{className:'slide'},h('span',{},'밝기'),light),
     h('div',{className:'end'},reset,btn('닫기',()=>dlg.close(),'main')));
   pick();dlg.scrollTop=0;
 }
@@ -1177,7 +1180,7 @@ else saver=async(name,data)=>{const a=h('a',{href:URL.createObjectURL(new Blob([
 function backup(){
   flush();const data=JSON.stringify({...S,...(Object.keys(ui.look).length&&{look:ui.look})},null,1),d=new Date(),name='memo-backup-'+[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')+'.json';
   const paste=h('textarea',{id:'paste',rows:3,placeholder:'복사해 둔 백업을 붙여넣기','aria-label':'백업 붙여넣기'});
-  show(h('h2',{},'백업과 가져오기'),h('p',{},'메모는 지금 쓰는 이 기기의 브라우저에만 저장돼요. 브라우저 데이터를 지우면 함께 사라지니 가끔 백업해 두세요.'),
+  show(h('h2',{},'백업과 가져오기'),h('p',{},app.syncing?.()?'메모는 이 기기와 동기화 계정에 저장돼요. 한쪽에서 지우면 다른 기기에서도 지워지니 가끔 백업해 두세요.':'메모는 지금 쓰는 이 기기의 브라우저에만 저장돼요. 브라우저 데이터를 지우면 함께 사라지니 가끔 백업해 두세요.'),
     h('div',{className:'items'},
       saver&&btn('백업 파일 저장',async()=>{try{await saver(name,data);dlg.close();toast('백업 파일을 만들었어요')}catch{dlg.close();toast('파일을 저장하지 못했어요. 백업 복사를 써 보세요.')}}),
       btn('백업 복사',async()=>{try{await navigator.clipboard.writeText(data);dlg.close();toast('백업을 복사했어요')}catch{paste.value=data;paste.focus();paste.select()}}),
@@ -1258,6 +1261,23 @@ addEventListener('storage',e=>{ // 다른 탭에서 바뀐 내용을 받아 온�
     else if(dirty||!note(cur)&&mine){const n=note(cur);n?Object.assign(n,mine):S.notes.push(mine)}
     else fill(note(cur))}catch{}
 });
+/* ---------- 동기화 연결부 ---------- */
+Object.defineProperty(app,'S',{get:()=>S});
+Object.assign(app,{ui,note,folder,uid,clean,blank,words,save,saveUi,paintLook,flush,toast,h,btn,show,dlg,
+  unsaved:()=>dirty,editing:id=>cur===id,
+  // 끌거나 창을 연 동안에는 아무것도 바꾸지 않고, 쓰고 있는 메모는 글자 조합과 저장이 끝난 뒤에 바꾼다
+  busy:id=>id?id===cur&&(composing||dirty||!!carry):!!(drag||pull||dlg.open&&!dlg.querySelector('#sync,#syncRow')),
+  reload(){if(dirty)return;try{const s=clean(JSON.parse(localStorage.getItem(KEY)));if(JSON.stringify(s)===JSON.stringify(S))return;S=s;app.refresh({changed:new Set(['n-'+cur]),gone:new Set()})}catch{}},
+  dropSample(){ // 예시는 기기마다 들어 있으므로 올리지 않고 지운다. 고친 메모가 든 폴더와 열어 둔 메모는 남긴다
+    if(![...S.notes,...S.folders].some(x=>x.sample))return;
+    if(cur&&note(cur))delete note(cur).sample;dropSample();for(const x of[...S.notes,...S.folders])delete x.sample;save();if(!cur)draw()},
+  refresh({changed,gone}){ // 다른 기기에서 온 내용을 화면에 보인다
+    if(!cur)return draw();
+    const n=note(cur);if(!n){endCarry();cur=null;stay();close();if(gone.size)toast('보고 있던 메모가 다른 기기에서 지워졌어요');return}
+    if(changed.has('n-'+cur)&&!app.busy(cur)){const p=document.activeElement===body&&sel(),y=body.scrollTop;fill(n);body.scrollTop=y;
+      if(p){const at=([i,o])=>{i=Math.min(i,base.length-1);return[i,Math.min(o,base[i].t.length)]};place(at(p.a),at(p.b))}}
+    else $('folderOf').replaceChildren(...options(n.folder));
+  }});
 if(broken)warn(broken);
 const was=ui.at&&Date.now()-ui.at.time<12e4?ui.at:null;
 paintLook();layout();draw();route();
@@ -1272,5 +1292,6 @@ window.claude?.hot?.ready?.(d=>{if(d?.note&&note(d.note)&&!cur)open(d.note)});
 <script>
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});
 </script>
+<script type="module" src="sync.js"></script>
 </body>
 </html>

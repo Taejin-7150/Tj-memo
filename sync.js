@@ -1,0 +1,258 @@
+// 기기 간 동기화. 웹앱에서만 쓰고, 로그인해야 움직인다. 앱과는 window.memoApp으로만 이어진다.
+//
+// 메모의 원본은 늘 이 기기의 localStorage다. 서버(Firestore users/{uid}/items)에는 항목마다 문서 하나를 둔다.
+//   n-메모id, f-폴더id, order(메모 순서 전체), look(색)   문서: {v: 내용 JSON, rev: 고칠 때마다 +1, del: 지움, at: 서버 시각}
+// st.b에는 항목마다 마지막으로 맞춘 모습(rev, 글의 해시, 나머지 칸)을 적어 둔다. 그래서 이 기기에서 바뀐 것과
+// 다른 기기에서 바뀐 것을 구분할 수 있고, 글이 양쪽에서 바뀌었으면 밀린 쪽을 새 메모로 남긴다.
+// 올릴 때는 서버의 rev가 내가 아는 값일 때만 쓴다. 다르면 먼저 받아서 합친 뒤 다시 올린다.
+import CONFIG from './sync-config.js';
+const app = window.memoApp, {h, btn, show, dlg} = app;
+const KEY = 'simple-memo.v1', STATE = 'simple-memo.sync', MAX = 1e6, MIN = 6e4;
+
+/* ---------- 상태 ---------- */
+let F, auth, db, user = null, ready = false; // F: Firebase 함수들
+let st = null, run = 0, live = false, stop = null, release = null; // live: 이 창이 동기화를 맡고 있음
+let pending = new Map(), problem = '', left = 0, synced = false, first = false, sent = 0, pushing = false, timer, retry, again, wait = 2e3;
+const blankState = uid => ({uid, b: {}, want: {}, cursor: 0});
+const load = uid => { try { const s = JSON.parse(localStorage.getItem(STATE)); if (s?.uid === uid && s.b) return {...blankState(uid), ...s}; } catch {} return blankState(uid); };
+const persist = () => { try { localStorage.setItem(STATE, JSON.stringify(st)); return true; } catch { return false; } };
+const hash = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (b >>> 0).toString(36) + '.' + (a >>> 0).toString(36); };
+const same = (a, b) => { const k = Object.keys(a), m = Object.keys(b); return k.length === m.length && k.every(x => a[x] === b[x]); };
+
+/* ---------- 항목의 모습 ---------- */
+const textOf = n => hash(JSON.stringify([n.title, n.body, Object.entries(n.fmt || {}).sort((a, b) => a[0] - b[0])]));
+// 가리키는 폴더가 아직 없거나 지워졌으면 화면에서는 '폴더 없음'이지만, 원래 자리를 want에 기억해 서버 값을 바꾸지 않는다
+const place = (key, id) => { if (id) { delete st.want[key]; return id; } return st.want[key] || null; };
+const shape = {
+  n: n => ({h: textOf(n), f: {folder: place('n-' + n.id, n.folder), size: n.size ?? null}}),
+  f: f => ({h: '', f: {name: f.name, parent: place('f-' + f.id, f.parent), order: f.order ?? null}}),
+};
+const value = {
+  n: n => ({id: n.id, title: n.title, body: n.body, created: n.created, updated: n.updated, ...(n.fmt && {fmt: n.fmt}), ...(n.size && {size: n.size}), folder: place('n-' + n.id, n.folder)}),
+  f: f => ({id: f.id, name: f.name, parent: place('f-' + f.id, f.parent), ...(f.order !== undefined && {order: f.order})}),
+};
+const find = key => key[0] === 'n' ? app.note(key.slice(2)) : app.folder(key.slice(2));
+const maps = {
+  order: { // 아직 받지 못한 메모의 순서는 건드리지 않는다
+    get() { const b = st.b.order?.f || {}, o = {...b}; for (const n of app.S.notes) { const v = n.order ?? b[n.id]; if (v !== undefined && !isNew(n)) o[n.id] = v; }
+      for (const id of Object.keys(o)) if (st.b['n-' + id]?.del && !app.note(id)) delete o[id]; return o; },
+    set(m) { for (const n of app.S.notes) if (Number.isFinite(m[n.id])) n.order = m[n.id]; },
+    // 지운 메모의 순서만 남아 있는 것은 다음에 순서를 올릴 때 함께 치운다
+    changed(m, b) { return Object.keys(m).some(k => m[k] !== b[k]); },
+  },
+  look: {
+    get: () => ({...app.ui.look}),
+    set(m) { app.ui.look = {...m}; app.paintLook(); app.saveUi(); },
+    changed: (m, b) => !same(m, b),
+  },
+};
+const isNew = n => !st.b['n-' + n.id] && app.blank(n); // 막 만든 빈 메모는 올리지 않는다
+
+function dirty() { // 이 기기에서 바뀌어 올려야 할 것
+  const out = [], seen = new Set();
+  for (const [k, list] of [['f', app.S.folders], ['n', app.S.notes]]) for (const x of list) {
+    const key = k + '-' + x.id, b = st.b[key]; seen.add(key);
+    if (x.sample || k === 'n' && isNew(x)) continue;
+    const s = shape[k](x);
+    if (!b || b.del || b.h !== s.h || !same(b.f, s.f)) out.push({key, ...s, v: JSON.stringify(value[k](x))});
+  }
+  for (const [key, b] of Object.entries(st.b)) if (!maps[key] && !b.del && !seen.has(key)) out.push({key, del: true, v: ''});
+  for (const [key, m] of Object.entries(maps)) { const now = m.get(); if (m.changed(now, st.b[key]?.f || {})) out.push({key, h: '', f: now, v: JSON.stringify(now)}); }
+  return out;
+}
+
+/* ---------- 받은 것 합치기 ---------- */
+const parse = {
+  n(v) { const n = JSON.parse(v), c = app.clean({folders: n.folder ? [{id: n.folder, name: '-'}] : [], notes: [n]}).notes[0]; if (!c) throw Error('형식이 다름'); return c; },
+  f(v) { const f = JSON.parse(v), c = app.clean({folders: [f, ...(f.parent ? [{id: f.parent, name: '-'}] : [])], notes: []}).folders[0]; if (!c) throw Error('형식이 다름'); return c; },
+};
+const TEXT = ['title', 'body', 'fmt', 'updated'];
+const put = (to, from, names) => { for (const k of names) from[k] === undefined || from[k] === null && k !== 'folder' && k !== 'parent' ? delete to[k] : to[k] = from[k]; };
+
+function take(key, r, note) { // 서버 문서 하나를 이 기기의 것과 합친다. note에 바뀐 것을 적는다
+  const b = st.b[key];
+  if (b && r.rev <= b.r) return;
+  if (maps[key]) {
+    const m = maps[key], mine = m.get(), base = b?.f || {}, theirs = r.del ? {} : JSON.parse(r.v), out = {};
+    for (const k of new Set([...Object.keys(mine), ...Object.keys(theirs)])) {
+      const v = mine[k] === base[k] || base[k] === undefined && theirs[k] !== undefined ? theirs[k] : mine[k];
+      if (v !== undefined) out[k] = v;
+    }
+    st.b[key] = {r: r.rev, h: '', f: theirs}; if (!same(out, mine)) { m.set(out); note.any = true; }
+    return;
+  }
+  const k = key[0], list = k === 'n' ? 'notes' : 'folders', mine = find(key);
+  if (r.del) {
+    st.b[key] = {r: r.rev, del: true};
+    // 다른 기기에서 지웠어도 그 사이 여기서 글을 고쳤으면 남긴다
+    if (mine && !mine.sample && (!b || b.del || shape[k](mine).h !== b.h)) return;
+    delete st.want[key];
+    if (mine) { app.S[list] = app.S[list].filter(x => x !== mine); note.gone.add(key); note.any = true; }
+    return;
+  }
+  const item = parse[k](r.v), theirs = {h: k === 'n' ? textOf(item) : '', f: k === 'n' ? {folder: item.folder, size: item.size ?? null} : {name: item.name, parent: item.parent, order: item.order ?? null}};
+  const known = {r: r.rev, ...theirs}, at = k === 'n' ? 'folder' : 'parent';
+  if (!mine || mine.sample) {
+    st.b[key] = known;
+    if (!mine && b && !b.del && theirs.h === b.h) return; // 여기서 지웠고 저쪽 글은 그대로면 지운 채로 둔다
+    if (mine) app.S[list] = app.S[list].filter(x => x !== mine);
+    const o = st.b.order?.f[item.id]; if (k === 'n' && o !== undefined) item.order = o;
+    app.S[list].push(item); st.want[key] = item[at] || undefined; note.changed.add(key); note.any = true;
+    return;
+  }
+  const s = shape[k](mine), base = b && !b.del ? b : null;
+  let wins = true; // 저쪽 글을 쓸지
+  if (s.h === theirs.h) { if (k === 'n') mine.updated = Math.max(mine.updated, item.updated); }
+  else if (base && base.h === theirs.h) wins = false;
+  else if (!base || base.h !== s.h) { // 양쪽에서 글이 바뀜
+    wins = !app.editing(mine.id) && item.updated >= mine.updated;
+    keep(wins ? mine : item, mine, wins, note);
+  }
+  if (wins && s.h !== theirs.h) { put(mine, item, TEXT); note.changed.add(key); }
+  const f = {}; for (const x of Object.keys(theirs.f)) f[x] = (base ? s.f[x] === base.f[x] : wins) ? theirs.f[x] : s.f[x];
+  if (!same(f, s.f)) { put(mine, f, Object.keys(f)); st.want[key] = f[at] || undefined; note.changed.add(key); }
+  if (note.changed.has(key)) { delete mine.sample; note.any = true; }
+  st.b[key] = known;
+}
+let copies = new Map(); // 양쪽에서 계속 같이 고칠 때 사본이 쌓이지 않게, 방금 만든 사본에 글이 더해지기만 했으면 이어서 쓴다
+const grew = (a, b) => { if (b.length < a.length) return false; let i = 0, j = 0; while (i < a.length && a[i] === b[i]) i++; while (j < a.length - i && a.at(-1 - j) === b.at(-1 - j)) j++; return i + j === a.length; };
+function keep(lost, mine, wins, note) {
+  if (app.blank(lost)) return;
+  const c = copies.get(mine.id + wins), old = c && app.note(c.id);
+  if (old && Date.now() - c.at < 10 * MIN && textOf(old) === c.h && grew(old.body, lost.body)) { put(old, lost, ['body', 'fmt', 'updated']); c.h = textOf(old); c.at = Date.now(); note.changed.add('n-' + old.id); return; }
+  const n = {id: app.uid(), folder: mine.folder, title: ((lost.title || app.words(lost.body).split('\n')[0] || '제목 없음').slice(0, 180) + ' (겹친 수정)'), body: lost.body, created: Date.now(), updated: lost.updated};
+  if (lost.fmt) n.fmt = structuredClone(lost.fmt); if (lost.size) n.size = lost.size;
+  const w = st.want['n-' + mine.id]; if (w) st.want['n-' + n.id] = w;
+  app.S.notes.push(n); copies.set(mine.id + wins, {id: n.id, at: Date.now(), h: textOf(n)}); note.copy = true; note.any = true;
+}
+function settle() { // 폴더 자리를 맞춘다. 없는 폴더를 가리키면 맨 위(폴더 없음)에 두고, 나중에 그 폴더가 오면 제자리로
+  const ids = new Set(app.S.folders.map(f => f.id)), by = new Map(app.S.folders.map(f => [f.id, f]));
+  const seat = (key, x, k) => { const w = x[k] || st.want[key]; x[k] = w && ids.has(w) ? w : null; if (w && !x[k]) st.want[key] = w; else delete st.want[key]; };
+  for (const f of app.S.folders) seat('f-' + f.id, f, 'parent');
+  for (const f of [...by.values()].sort((a, b) => a.id < b.id ? -1 : 1)) { const seen = new Set([f.id]); let p = f.parent; while (p && !seen.has(p)) { seen.add(p); p = by.get(p).parent; }
+    if (p === f.id) { st.want['f-' + f.id] = f.parent; f.parent = null; } } // 서로의 안으로 옮겨 고리가 된 경우
+  for (const n of app.S.notes) seat('n-' + n.id, n, 'folder');
+}
+function apply() { // 기다리는 것을 합친다. 지금 쓰고 있는 메모는 손이 멈춘 뒤에
+  clearTimeout(retry); if (!live || !pending.size) return true;
+  const note = {changed: new Set(), gone: new Set(), any: false, copy: false};
+  if (!app.busy()) for (const kind of ['f', 'n', '']) for (const [key, r] of [...pending]) {
+    if (kind ? !key.startsWith(kind + '-') : !maps[key]) continue;
+    if (key[0] === 'n' && app.busy(key.slice(2))) continue;
+    pending.delete(key);
+    try { take(key, r, note); } catch (e) { console.warn('동기화: 읽지 못한 항목', key, e); }
+  }
+  if (note.any) { settle(); const ok = app.save(); app.refresh(note); if (ok) persist(); if (note.copy) app.toast('두 기기에서 함께 고친 메모가 있어요. 밀린 내용은 "(겹친 수정)" 메모로 남겼어요.'); }
+  else if (!app.unsaved()) persist();
+  if (pending.size) retry = setTimeout(() => { if (apply()) soon(0); }, 500);
+  return !pending.size;
+}
+
+/* ---------- 올리기 ---------- */
+const items = () => F.collection(db, 'users', user.uid, 'items');
+async function pushOne(x, mine) {
+  const b = st.b[x.key], ref = F.doc(items(), x.key);
+  const r = await F.runTransaction(db, async t => {
+    const now = await t.get(ref), rev = now.exists() ? now.data().rev : 0;
+    if (now.exists() && rev !== (b?.r || 0)) return {now: now.data()};
+    const next = Math.max(rev, b?.r || 0) + 1;
+    t.set(ref, {v: x.v, rev: next, del: !!x.del, at: F.serverTimestamp()}); return {rev: next};
+  });
+  if (mine !== run || !live) return;
+  if (r.now) pending.set(x.key, r.now);
+  else st.b[x.key] = x.del ? {r: r.rev, del: true} : {r: r.rev, h: x.h, f: x.f};
+}
+const soon = (ms = 1200) => { if (!live) return; clearTimeout(timer); timer = setTimeout(push, ms); };
+async function push() {
+  if (!live || !synced || pushing) return; // 처음에는 서버 것을 다 받은 뒤에 올린다
+  pushing = true; const mine = run; let big = false;
+  try {
+    for (let i = 0; i < 20; i++) {
+      if (app.unsaved() && !app.save()) break; // 이 기기에 저장된 것만 올린다
+      let list = dirty().filter(x => !pending.has(x.key));
+      const fit = list.filter(x => x.v.length < MAX / 3 || new Blob([x.v]).size < MAX); if (fit.length < list.length) big = true; list = fit;
+      left = list.length; paint(); if (!list.length) break;
+      for (const part of [list.filter(x => x.key[0] === 'f'), list.filter(x => x.key.startsWith('n-')), list.filter(x => maps[x.key])]) {
+        const q = [...part], errors = [];
+        await Promise.all(Array.from({length: 6}, async () => { for (let x; !errors.length && (x = q.shift());) try { await pushOne(x, mine); left--; } catch (e) { errors.push(e); } }));
+        if (mine !== run || !live) return;
+        if (!app.unsaved()) persist();
+        if (errors.length) throw errors[0];
+      }
+      if (!apply()) break;
+    }
+    sent = Date.now(); wait = 2e3; fail(big ? '글이 너무 긴 메모가 있어 그 메모만 동기화하지 못했어요. 둘로 나눠 주세요.' : '');
+  } catch (e) { if (mine === run) { fail(reason(e)); clearTimeout(timer); timer = setTimeout(push, wait); wait = Math.min(wait * 2, 5 * MIN); } }
+  finally { pushing = false; if (mine === run) paint(); else if (live) soon(0); }
+}
+
+/* ---------- 켜고 끄기 ---------- */
+function listen() {
+  stop?.(); const mine = run, from = F.Timestamp.fromMillis(Math.max(0, st.cursor - 10 * MIN));
+  stop = F.onSnapshot(F.query(items(), F.where('at', '>', from)), {includeMetadataChanges: true}, s => {
+    if (mine !== run || !live) return;
+    let top = st.cursor;
+    for (const c of s.docChanges()) if (c.type !== 'removed') { const d = c.doc.data(), had = pending.get(c.doc.id); if (!had || had.rev < d.rev) pending.set(c.doc.id, d); top = Math.max(top, d.at?.toMillis() || 0); }
+    if (s.metadata.fromCache) return; // 연결 전의 빈 결과
+    const all = apply(); if (all) { st.cursor = top; if (!app.unsaved()) persist(); }
+    problem = ''; synced = true; if (first) { first = false; app.toast('동기화를 켰어요'); } paint(); soon(0);
+  }, e => { if (mine !== run) return; fail(reason(e)); stop = null; clearTimeout(again); again = setTimeout(() => { if (mine === run && live) listen(); }, wait); wait = Math.min(wait * 2, 5 * MIN); });
+}
+function begin() { // 창이 여럿이면 지금 보는 창 하나만 맡는다
+  if (!user || live) return; const mine = ++run;
+  const go = () => {
+    if (mine !== run) return; live = true; synced = false; pending = new Map(); wait = 2e3;
+    app.reload(); st = load(user.uid); app.dropSample(); persist(); listen(); paint();
+  };
+  if (!navigator.locks) return go();
+  navigator.locks.request('memo-sync', {steal: true}, () => new Promise(done => { release = done; go(); if (mine !== run) done(); })).catch(() => { if (mine === run) { halt(); paint(); } });
+}
+function halt() { run++; live = false; synced = false; stop?.(); stop = null; clearTimeout(timer); clearTimeout(retry); clearTimeout(again); release?.(); release = null; }
+async function sdk() {
+  if (F) return; const f = await import('./firebase-sdk.js'), {emulator, ...config} = CONFIG, a = f.initializeApp(config);
+  auth = f.initializeAuth(a, {persistence: [f.indexedDBLocalPersistence, f.browserLocalPersistence]}); db = f.getFirestore(a);
+  if (emulator) { f.connectAuthEmulator(auth, emulator.auth, {disableWarnings: true}); f.connectFirestoreEmulator(db, ...emulator.firestore); }
+  F = f;
+  f.onAuthStateChanged(auth, u => { ready = true; if (u && u.uid === user?.uid) return paint(); halt(); user = u;
+    if (u) { localStorage.setItem(STATE + '.on', '1'); problem = ''; begin(); } else { if (localStorage.getItem(STATE + '.on') === '1') fail('로그인이 풀렸어요. 다시 로그인해 주세요.'); } paint(); });
+}
+const ERR = {'auth/invalid-credential': '이메일이나 비밀번호가 맞지 않아요.', 'auth/wrong-password': '이메일이나 비밀번호가 맞지 않아요.', 'auth/user-not-found': '이메일이나 비밀번호가 맞지 않아요.', 'auth/invalid-email': '이메일 주소를 확인해 주세요.', 'auth/user-disabled': '사용이 중지된 계정이에요.',
+  'auth/too-many-requests': '여러 번 틀려 잠시 막혔어요. 조금 뒤에 다시 해 주세요.', 'auth/network-request-failed': '인터넷에 연결되지 않았어요.', 'auth/operation-not-allowed': 'Firebase에서 이메일 로그인이 아직 켜져 있지 않아요.', 'auth/configuration-not-found': 'Firebase에서 이메일 로그인이 아직 켜져 있지 않아요.',
+  'permission-denied': '서버가 접근을 막았어요. Firebase의 Firestore 규칙을 확인해 주세요.', 'not-found': 'Firebase에 Firestore 데이터베이스가 아직 없어요.', 'resource-exhausted': '오늘 무료 사용량을 다 썼어요. 내일 자동으로 이어서 맞춰요.', 'unavailable': '인터넷에 연결되지 않았어요. 연결되면 자동으로 맞춰요.'};
+const reason = e => { const c = String(e?.code || '').replace(/^firestore\//, ''); if (!ERR[c]) console.warn('동기화', e); return ERR[c] || '동기화하지 못했어요. 잠시 뒤 다시 해 볼게요. (' + (c || e?.message || '알 수 없음') + ')'; };
+const OFFLINE = [ERR.unavailable, ERR['auth/network-request-failed']];
+const fail = t => { problem = t; paint(); };
+
+/* ---------- 화면 ---------- */
+const status = () => !user ? problem || (localStorage.getItem(STATE + '.on') === '1' && !ready ? '확인 중' : '꺼짐')
+  : !navigator.onLine ? '인터넷이 없어요. 연결되면 자동으로 맞춰요.' : problem || (!live ? '다른 창에서 맞추는 중' : !synced ? '연결하는 중' : left > 0 ? '올리는 중 (' + left + '개 남음)' : pending.size ? '받는 중' : '켜짐. 모두 맞췄어요.');
+function paint() {
+  const bad = !!problem && !OFFLINE.includes(problem); document.getElementById('settings').classList.toggle('alert', bad);
+  for (const e of document.querySelectorAll('[data-sync]')) e.textContent = status();
+}
+app.syncRow = () => h('button', {type: 'button', id: 'syncRow', onclick: panel}, h('b', {}, '기기 간 동기화'), h('small', {'data-sync': ''}, status()));
+app.syncing = () => !!user;
+function panel() {
+  if (user) return show(h('h2', {id: 'sync'}, '기기 간 동기화'), h('p', {'data-sync': '', role: 'status'}, status()), h('p', {}, user.email + ' 계정으로 맞추고 있어요. 다른 기기에서도 같은 계정으로 로그인하세요.'),
+    h('div', {className: 'end'}, btn('로그아웃', async () => { app.flush(); localStorage.removeItem(STATE + '.on'); await F.signOut(auth); problem = ''; dlg.close(); app.toast('로그아웃했어요. 메모는 이 기기에 그대로 있어요.'); }), btn('닫기', () => dlg.close(), 'main')));
+  const mail = h('input', {id: 'syncMail', type: 'email', placeholder: '이메일', 'aria-label': '이메일', autocomplete: 'username'}), pass = h('input', {id: 'syncPass', type: 'password', placeholder: '비밀번호', 'aria-label': '비밀번호', autocomplete: 'current-password'});
+  const say = h('p', {role: 'status', id: 'syncSay'}, problem || ''), ok = h('button', {type: 'submit', className: 'main'}, '로그인');
+  const go = async (work, done) => { ok.disabled = true; say.textContent = '확인하는 중'; try { await sdk(); await work(); done(); } catch (e) { say.textContent = String(e?.code || '').startsWith('auth/') || F ? reason(e) : '인터넷에 연결되지 않았어요.'; } ok.disabled = false; };
+  show(h('h2', {id: 'sync'}, '기기 간 동기화'), h('p', {}, 'Firebase에서 만든 계정으로 로그인하면, 같은 계정을 쓰는 기기끼리 메모가 자동으로 맞춰져요. 이 기기에 있던 메모는 지워지지 않고 합쳐져요.'),
+    h('form', {onsubmit(e) { e.preventDefault(); if (!mail.value.trim()) return mail.focus(); if (!pass.value) return pass.focus();
+      go(() => { first = true; return F.signInWithEmailAndPassword(auth, mail.value.trim(), pass.value); }, () => dlg.close()); }}, mail, pass, say,
+      h('div', {className: 'end'}, btn('비밀번호 재설정', () => mail.value.trim() ? go(() => F.sendPasswordResetEmail(auth, mail.value.trim()), () => say.textContent = '재설정 메일을 보냈어요.') : (say.textContent = '이메일을 먼저 적어 주세요.', mail.focus())), btn('닫기', () => dlg.close()), ok)));
+}
+
+/* ---------- 연결 ---------- */
+app.changed = () => soon();
+addEventListener('storage', e => { if (e.key === KEY || e.key === 'simple-memo.ui') soon(); });
+addEventListener('online', () => { paint(); wait = 2e3; soon(0); }); addEventListener('offline', paint);
+let hidden = 0;
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden) { hidden = Date.now(); if (live) { clearTimeout(timer); push(); } return; }
+  if (!user) return; if (!live) return begin();
+  if (Date.now() - hidden > 3e4 && F) { const mine = run; try { await F.disableNetwork(db); } catch {} try { await F.enableNetwork(db); } catch {} if (mine === run) soon(0); } // 잠든 연결을 새로 맺는다
+});
+if (localStorage.getItem(STATE + '.on') === '1') sdk().catch(e => { console.warn('동기화', e); fail(ERR.unavailable); addEventListener('online', () => sdk().catch(() => {}), {once: true}); });
