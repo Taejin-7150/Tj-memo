@@ -150,12 +150,12 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 .done::after{content:"";position:absolute;left:calc(var(--in) + 3px + max(18px,1.1em)*.36);top:calc((var(--lh) - max(18px,1.1em))/2 + max(18px,1.1em)*.2);width:calc(max(18px,1.1em)*.28);height:calc(max(18px,1.1em)*.5);border:solid var(--on-tick);border-width:0 2px 2px 0;transform:rotate(42deg);pointer-events:none}
 .lk{color:var(--blue);background:color-mix(in srgb,var(--blue) 11%,transparent);border-radius:5px;padding:2px 5px;margin:0 1px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .lk.gone{color:var(--soft);background:none;text-decoration:line-through;cursor:default}
-/* 날짜 라벨과, 가운데에 날짜가 있는 구분선(한 줄을 통째로 쓴다). 누르면 달력이 열린다 */
+/* 날짜 라벨과, 짧은 선 뒤 왼쪽에 날짜가 있는 구분선(한 줄을 통째로 쓴다). 누르면 달력이 열린다 */
 .lk.day,.rule u{color:var(--ink);background:light-dark(#fff0b8,#4a3c12);border-radius:7px;padding:2px 7px;margin:0 2px;text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 .lk b{font-weight:700;margin-left:.3em}.lk .sat{color:var(--blue)}.lk .sun{color:var(--red)}
 .done .lk.day{opacity:.65;text-decoration:line-through}
 .lk.rule{display:inline-flex;align-items:center;gap:8px;width:100%;height:var(--lh);vertical-align:top;margin:0;padding:0;border-radius:0;background:none;text-decoration:none}
-.rule::before,.rule::after{content:"";flex:1;height:2px;border-radius:1px;background:var(--soft)}.rule u{line-height:1.5;margin:0}
+.rule::before,.rule::after{content:"";flex:1;height:2px;border-radius:1px;background:var(--soft)}.rule::before{flex:0 0 1.7em}.rule u{line-height:1.5;margin:0}
 .lk.day.par{color:var(--soft);background:none;border-radius:4px;padding:4px 0;margin:0;opacity:1}.par b{font-weight:500}
 /* 달력 */
 .cal-top{display:flex;align-items:center;margin:-8px -8px 4px}.cal-top strong{flex:1;text-align:center;font-size:18px}
