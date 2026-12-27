@@ -157,6 +157,9 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 .lk.rule{display:inline-flex;align-items:center;gap:8px;width:100%;height:var(--lh);vertical-align:top;margin:0;padding:0;border-radius:0;background:none;text-decoration:none}
 .rule::before,.rule::after{content:"";flex:1;height:2px;border-radius:1px;background:var(--soft)}.rule::before{flex:0 0 1.7em}.rule u{line-height:1.5;margin:0}
 .lk.day.par{color:var(--soft);background:none;border-radius:4px;padding:4px 0;margin:0;opacity:1}.par b{font-weight:500}
+/* 지연 신호등: 할 일 날짜가 지난 일수를 원 안에 써서 날짜 앞에 둔다. 1일은 노란색, 2일부터 빨간색. 끝낸 할 일에는 보이지 않는다 */
+.late{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:1.5em;height:1.5em;padding:0 .35em;margin-right:.35em;border-radius:1em;background:#d3271c;color:#fff;font-size:.9em;font-weight:700;line-height:1;font-style:normal;vertical-align:middle;position:relative;top:-.08em}
+.late.one{background:#ffcb1f;color:#1d1b16}.done .late{display:none}
 /* 줄 옮기기: 마지막으로 누른 줄(마우스는 가리킨 줄)의 오른쪽 끝에 손잡이 하나를 띄운다(PC는 왼쪽 여백). 본문 안에 넣지 않고 위에 겹친다 */
 #body{padding-right:28px}
 #grab{position:absolute;z-index:2;left:0;top:0;width:40px;height:40px;display:grid;place-items:center;border-radius:8px;color:var(--soft);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -577,9 +580,13 @@ function point(e,o){ // 줄 안의 칸 번호 -> 화면 위치
   for(const a of atoms(e)){if(chip(a)){if(!o)return[a.parentNode,slotOf(a)];o--;end=[a.parentNode,slotOf(a)+1]}else{if(o<=a.length)return[a,o];o-=a.length;end=[a,a.length]}}
   return end;
 }
+const lateBy=date=>{const t=x=>{const[y,m,d]=x.split('-');return Date.UTC(y,m-1,d)};return Math.max(0,Math.round((t(today())-t(date))/864e5))}; // 오늘까지 지난 일수
+const lamp=n=>n?[h('i',{className:'late'+(n===1?' one':''),role:'img','aria-label':n+'일 지연',title:n+'일 지연'},String(n))]:[];
+function relamp(){for(const e of body.querySelectorAll('.lk.par')){const n=lateBy(links.get(e.dataset.l).date),old=e.querySelector('.late');if((old?.textContent||'')===(n?String(n):''))continue;old?.remove();e.prepend(...lamp(n))}}
+{let day=today();const turn=()=>{if(composing||today()===day)return;day=today();relamp()};setInterval(turn,30000);addEventListener('focus',turn);document.addEventListener('visibilitychange',turn)} // 켜 둔 채 날짜가 바뀌면 다시 센다
 const makeChip=c=>{const{date,rule,todo}=links.get(c);
   if(date){const x=dayOf(date),name=[x.md,h('b',{className:['sun','','','','','','sat'][x.w]},x.day)];
-    return h('span',{className:'lk '+(rule?'rule':todo?'day par':'day'),contentEditable:'false','data-l':c,role:'button',title:x.full+' (눌러서 바꾸기)'},...(rule?[h('u',{},...name)]:todo?['(',...name,')']:name))}
+    return h('span',{className:'lk '+(rule?'rule':todo?'day par':'day'),contentEditable:'false','data-l':c,role:'button',title:x.full+' (눌러서 바꾸기)'},...(rule?[h('u',{},...name)]:todo?[...lamp(lateBy(date)),'(',...name,')']:name))}
   const gone=!note(links.get(c).id);return h('span',{className:'lk'+(gone?' gone':''),contentEditable:'false','data-l':c,role:'link',title:gone?'삭제된 메모':'메모 열기'},linkName(c))};
 const fresh=e=>[...e.querySelectorAll('.lk:not(.day,.rule)')].every(x=>x.textContent===linkName(x.dataset.l)&&x.classList.contains('gone')===!note(links.get(x.dataset.l).id));
 function lines(e){ // 화면의 한 덩어리를 줄로 읽는다
