@@ -874,6 +874,7 @@ function nextTurn(L,i){ // i번 줄의 다음 차례를 딸린 줄까지 만들�
   else{let z=nextRule(L,at);while(z>at+1&&!L[z-1].t&&!L[z-1].k)z--;L.splice(z,0,...out)}
   return day;
 }
+const giveBack=(L,i,out)=>{for(const x of out.slice(1))if(x.k===1&&repOf(x)){const l=L.slice(i+1,tailOf(L,i)).find(l=>l.k===1&&isStamp(l.t[0])&&!repOf(l)&&said(l)===said(x));if(l)l.t=dateChar(dateOf(l),'todo',repOf(x))+l.t.slice(1)}}; // 거둔 차례로 옮겨 갔던 하위 할 일의 반복을 돌려준다
 /* 반복하는 할 일을 고칠 때: 이 건만 고치면 원래 반복은 다음 차례부터 그대로 이어진다 */
 function askScope(done){
   const item=(t,sub,all)=>h('button',{type:'button',onclick(){dlg.close();done(all)}},h('b',{},t),h('small',{},sub));
@@ -1087,14 +1088,15 @@ const toggleDesc=()=>{body.focus({preventScroll:true});change((L,s)=>{
   if(s.a+''===s.b+''&&!bare(l)&&(l.k===1||l.k===2)){L.splice(i+1,0,{t:'',s:'',k:3,d:Math.min(l.d+1,DEEP)});return[i+1,0]}
   const R=L.slice(i,s.b[0]+1),aim=R.filter(l=>l.t||R.length===1),on=aim.some(l=>l.k!==3);
   for(const l of aim){l.k=on?3:0;if(!on)l.d=0}return[s.a,s.b]})};
-const tick=i=>{const f=document.activeElement===body;let day=null,gone=false;
+const tick=i=>{const f=document.activeElement===body;let day=null,gone=false,left=false;
   change(L=>{const s=f&&sel(),l=L[i],ends=s&&[s.a,s.b].map(([a,o])=>[L[a],o,a]);
     if(l?.k===1||l?.k===2){l.k=3-l.k;
       if(l.k===2)day=nextTurn(L,i);
-      else if(repOf(l)){const j=twin(L,i),e=j<0?0:tailOf(L,j);if(j>=0&&!L.slice(j,e).some(x=>x.k===2)){const q=L.findLastIndex((x,n)=>n<j&&isRule(x.t)),day=dateOf(L[j]);L.splice(j,e-j);if(q>=0&&dateOf(L[q])===day&&L.slice(q+1,nextRule(L,q)).every(x=>!x.t&&!x.k))L.splice(q,1);gone=true}else l.t=dateChar(dateOf(l),'todo')+l.t.slice(1)}} // 완료를 취소하면 만들어 둔 다음 차례를 거둔다. 이미 고쳤거나 진행한 차례면 두고 이 줄만 반복에서 뺀다
+      else if(repOf(l)){const j=twin(L,i),e=j<0?0:tailOf(L,j);if(j>=0&&!L.slice(j,e).some(x=>x.k===2)){const q=L.findLastIndex((x,n)=>n<j&&isRule(x.t)),day=dateOf(L[j]);giveBack(L,i,L.splice(j,e-j));if(q>=0&&dateOf(L[q])===day&&L.slice(q+1,nextRule(L,q)).every(x=>!x.t&&!x.k))L.splice(q,1);gone=true}else if(L.some(x=>x!==l&&x.k===1&&repOf(x)&&said(x)===said(l))){l.t=dateChar(dateOf(l),'todo')+l.t.slice(1);left=true}}} // 완료를 취소하면 만들어 둔 다음 차례를 거둔다. 진행했거나 반복을 바꾼 차례가 남아 있으면 두 번 이어지지 않게 이 줄만 반복에서 뺀다. 직접 지워서 없으면 이 줄의 반복을 그대로 둔다
     return s?keep(L,ends):null});
   if(day){const x=dayOf(day),mark=at,id=cur;toast('다음 차례를 '+x.md+' '+x.day+' 구분선 아래에 넣었어요',()=>{if(cur===id&&at===mark&&hist[at].body===snap().body)travel(-1);else toast('그 뒤에 고친 내용이 있어 되돌리지 않았어요')})}
-  else if(gone)toast('완료를 취소해서 다음 차례를 지웠어요')};
+  else if(gone)toast('완료를 취소해서 다음 차례를 지웠어요');
+  else if(left)toast('반복은 이미 만들어 둔 다음 차례에서 이어져요')};
 function marks(){const s=sel();if(s)last=s;if(s&&s.b[0]!==caretRow)row=caretRow=s.b[0];seatGrab();const e=body.childNodes[(s||last)?.a[0]];const k=e?kind(e):0;$('check').setAttribute('aria-pressed',String(k===1||k===2));$('desc').setAttribute('aria-pressed',String(k===3));{const c=e?.querySelector?.('.lk.par');$('repeat').setAttribute('aria-pressed',String(k===1&&!!links.get(c?.dataset.l)?.rep));off('repeat',k!==1)}
   for(const[id,d]of[['in',1],['out',-1]])off(id,!(s||last)||!shift(model(),s||last,d));
   palette()}
