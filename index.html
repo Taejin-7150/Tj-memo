@@ -157,7 +157,7 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 .lk.rule{display:inline-flex;align-items:center;gap:8px;width:100%;height:var(--lh);vertical-align:top;margin:0;padding:0;border-radius:0;background:none;text-decoration:none}
 .rule::before,.rule::after{content:"";flex:1;height:2px;border-radius:1px;background:var(--soft)}.rule::before{flex:0 0 1.7em}.rule u{line-height:1.5;margin:0}
 .lk.day.par{color:var(--soft);background:none;border-radius:4px;padding:4px 0;margin:0;opacity:1}.par b{font-weight:500}
-/* 줄 옮기기: 마지막으로 누른 줄(마우스는 가리킨 줄)의 오른쪽 끝에 손잡이 하나를 띄운다. 본문 안에 넣지 않고 위에 겹친다 */
+/* 줄 옮기기: 마지막으로 누른 줄(마우스는 가리킨 줄)의 오른쪽 끝에 손잡이 하나를 띄운다(PC는 왼쪽 여백). 본문 안에 넣지 않고 위에 겹친다 */
 #body{padding-right:28px}
 #grab{position:absolute;z-index:2;left:0;top:0;width:40px;height:40px;display:grid;place-items:center;border-radius:8px;color:var(--soft);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #grab svg{width:20px;height:20px}#grab:hover{color:var(--ink)}.hauling #grab{opacity:0}
@@ -332,6 +332,16 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
  .ipad dialog{width:min(480px,calc(100vw - 32px));padding:24px}.ipad dialog h2{font-size:23px}
 }
 @media(min-width:1000px){.ipad{--mag:1.45;--sheet:1320px}}
+/* PC(html.pc): 넓은 창을 끝까지 쓰고, 누르는 것들은 오른쪽 끝이 아니라 딸린 내용 바로 옆에 둔다 */
+.pc{--sheet:100vw}
+.pc .top h2{flex:0 1 auto}.pc .top{gap:12px}
+.pc .find{flex:0 1 460px}.pc .note-bar{justify-content:flex-start}
+.pc .manual .card{padding-left:44px}.pc .manual .card b{padding-right:0}.pc .grip{left:2px;right:auto;top:3px}
+.pc .row:not(.on):hover{background:color-mix(in srgb,var(--pad-ink) 7%,transparent)}
+.pc #del{order:1}.pc #state{order:2;margin-left:4px}
+.pc .sheet{padding-right:12px}.pc #body{padding-right:12px}
+.pc #fmt i{flex:0 0 1px;height:22px;margin:0 8px;background:var(--line)}
+.pc #carryBar .run i{flex:0 0 16px}.pc #carryBar .to button{flex:0 0 auto}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -378,6 +388,9 @@ const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const[k
 // 아이패드는 자신을 맥으로 알리므로 손가락 입력이 되는지까지 본다
 const IPAD=/iPad/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
 document.documentElement.classList.toggle('ipad',IPAD);
+// PC: 마우스가 기본이고 창이 넓을 때. 창을 좁히면 휴대폰과 같은 배치를 쓴다
+const PC=matchMedia('(min-width:821px) and (hover:hover) and (pointer:fine)'),pcLook=()=>document.documentElement.classList.toggle('pc',PC.matches&&!IPAD&&!/Android|iPhone/.test(navigator.userAgent));
+pcLook();PC.addEventListener('change',pcLook);
 const app=window.memoApp={}; // 웹앱의 동기화(web/sync.js)가 쓰는 연결부. 없으면 아무 일도 하지 않는다
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
@@ -859,7 +872,7 @@ function seatGrab(){
   if(haul)return;const e=row===null||body.hidden||body.children.length<2?null:body.children[row];if(!e){grab.hidden=true;return}
   const v=body.getBoundingClientRect(),q=e.getBoundingClientRect(),y=q.top+Math.min(q.height,parseFloat(getComputedStyle(body).lineHeight))/2;
   grab.hidden=y<v.top+4||y>v.bottom-4;if(grab.hidden)return;
-  const o=body.parentNode.getBoundingClientRect();grab.style.transform='translate('+Math.round(v.left-o.left+body.clientWidth-34)+'px,'+Math.round(y-o.top-20)+'px)';
+  const o=body.parentNode.getBoundingClientRect();grab.style.transform='translate('+Math.round(v.left-o.left+(document.documentElement.classList.contains('pc')?-60:body.clientWidth-34))+'px,'+Math.round(y-o.top-20)+'px)';
 }
 const aimRow=i=>{if(i!==null&&!haul){row=i;seatGrab()}};
 function endHaul(drop){
