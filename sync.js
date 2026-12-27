@@ -1,13 +1,13 @@
 // 기기 간 동기화. 웹앱에서만 쓰고, 로그인해야 움직인다. 앱과는 window.memoApp으로만 이어진다.
 //
 // 메모의 원본은 늘 이 기기의 localStorage다. 서버(Firestore users/{uid}/items)에는 항목마다 문서 하나를 둔다.
-//   n-메모id, f-폴더id, order(메모 순서 전체), look(색)   문서: {v: 내용 JSON, rev: 고칠 때마다 +1, del: 지움, at: 서버 시각}
+//   n-메모id, f-폴더id, t-메모id(휴지통에 있는 메모), order(메모 순서 전체), look(색)   문서: {v: 내용 JSON, rev: 고칠 때마다 +1, del: 지움, at: 서버 시각}
 // st.b에는 항목마다 마지막으로 맞춘 모습(rev, 글의 해시, 나머지 칸)을 적어 둔다. 그래서 이 기기에서 바뀐 것과
 // 다른 기기에서 바뀐 것을 구분할 수 있고, 글이 양쪽에서 바뀌었으면 밀린 쪽을 새 메모로 남긴다.
 // 올릴 때는 서버의 rev가 내가 아는 값일 때만 쓴다. 다르면 먼저 받아서 합친 뒤 다시 올린다.
 import CONFIG from './sync-config.js';
 const app = window.memoApp, {h, btn, show, dlg} = app;
-const KEY = 'simple-memo.v1', STATE = 'simple-memo.sync', MAX = 1e6, MIN = 6e4;
+const KEY = 'simple-memo.v1', BIN = 'simple-memo.trash', STATE = 'simple-memo.sync', MAX = 1e6, MIN = 6e4;
 
 /* ---------- 상태 ---------- */
 let F, auth, db, user = null, ready = false; // F: Firebase 함수들
@@ -27,10 +27,12 @@ const place = (key, id) => { if (id) { delete st.want[key]; return id; } return 
 const shape = {
   n: n => ({h: textOf(n), f: {folder: place('n-' + n.id, n.folder), size: n.size ?? null}}),
   f: f => ({h: '', f: {name: f.name, parent: place('f-' + f.id, f.parent), order: f.order ?? null}}),
+  t: n => ({h: '', f: {trashed: n.trashed}}), // 휴지통의 메모는 고칠 수 없으니 지운 때만 견준다
 };
 const value = {
   n: n => ({id: n.id, title: n.title, body: n.body, created: n.created, updated: n.updated, ...(n.fmt && {fmt: n.fmt}), ...(n.size && {size: n.size}), folder: place('n-' + n.id, n.folder)}),
   f: f => ({id: f.id, name: f.name, parent: place('f-' + f.id, f.parent), ...(f.order !== undefined && {order: f.order})}),
+  t: ({order, ...n}) => n,
 };
 const find = key => key[0] === 'n' ? app.note(key.slice(2)) : app.folder(key.slice(2));
 const maps = {
@@ -51,7 +53,7 @@ const isNew = n => !st.b['n-' + n.id] && app.blank(n); // 막 만든 빈 메모�
 
 function dirty() { // 이 기기에서 바뀌어 올려야 할 것
   const out = [], seen = new Set();
-  for (const [k, list] of [['f', app.S.folders], ['n', app.S.notes]]) for (const x of list) {
+  for (const [k, list] of [['f', app.S.folders], ['t', app.S.trash], ['n', app.S.notes]]) for (const x of list) {
     const key = k + '-' + x.id, b = st.b[key]; seen.add(key);
     if (x.sample || k === 'n' && isNew(x)) continue;
     const s = shape[k](x);
@@ -81,6 +83,14 @@ function take(key, r, note) { // 서버 문서 하나를 이 기기의 것과 �
     }
     st.b[key] = {r: r.rev, h: '', f: theirs}; if (!same(out, mine)) { m.set(out); note.any = true; }
     return;
+  }
+  if (key[0] === 't') { // 휴지통
+    const id = key.slice(2), old = app.S.trash.find(n => n.id === id), rest = app.S.trash.filter(n => n !== old);
+    if (r.del) { st.b[key] = {r: r.rev, del: true}; if (old && b && !b.del && b.f.trashed === old.trashed) { app.S.trash = rest; note.any = true; } return; } // 그 사이 여기서 다시 지웠으면 남긴다
+    const item = app.clean({folders: [], notes: [], trash: [JSON.parse(r.v)]}).trash[0]; if (!item) throw Error('형식이 다름');
+    st.b[key] = {r: r.rev, h: '', f: {trashed: item.trashed}};
+    if (old ? old.trashed >= item.trashed : b && !b.del && b.f.trashed === item.trashed) return; // 여기서 이미 되살렸거나 비웠으면 둔다
+    app.S.trash = [...rest, item]; note.any = true; return;
   }
   const k = key[0], list = k === 'n' ? 'notes' : 'folders', mine = find(key);
   if (r.del) {
@@ -137,7 +147,7 @@ function settle() { // 폴더 자리를 맞춘다. 없는 폴더를 가리키면
 function apply() { // 기다리는 것을 합친다. 지금 쓰고 있는 메모는 손이 멈춘 뒤에
   clearTimeout(retry); if (!live || !pending.size) return true;
   const note = {changed: new Set(), gone: new Set(), any: false, copy: false};
-  if (!app.busy()) for (const kind of ['f', 'n', '']) for (const [key, r] of [...pending]) {
+  if (!app.busy()) for (const kind of ['f', 't', 'n', '']) for (const [key, r] of [...pending]) {
     if (kind ? !key.startsWith(kind + '-') : !maps[key]) continue;
     if (key[0] === 'n' && app.busy(key.slice(2))) continue;
     pending.delete(key);
@@ -173,7 +183,7 @@ async function push() {
       let list = dirty().filter(x => !pending.has(x.key));
       const fit = list.filter(x => x.v.length < MAX / 3 || new Blob([x.v]).size < MAX); if (fit.length < list.length) big = true; list = fit;
       left = list.length; paint(); if (!list.length) break;
-      for (const part of [list.filter(x => x.key[0] === 'f'), list.filter(x => x.key.startsWith('n-')), list.filter(x => maps[x.key])]) {
+      for (const part of [list.filter(x => x.key[0] === 'f'), list.filter(x => x.key.startsWith('t-') && !x.del), list.filter(x => x.key.startsWith('n-')), list.filter(x => x.key.startsWith('t-') && x.del), list.filter(x => maps[x.key])]) {
         const q = [...part], errors = [];
         await Promise.all(Array.from({length: 6}, async () => { for (let x; !errors.length && (x = q.shift());) try { await pushOne(x, mine); left--; } catch (e) { errors.push(e); } }));
         if (mine !== run || !live) return;
@@ -247,7 +257,7 @@ function panel() {
 
 /* ---------- 연결 ---------- */
 app.changed = () => soon();
-addEventListener('storage', e => { if (e.key === KEY || e.key === 'simple-memo.ui') soon(); });
+addEventListener('storage', e => { if (e.key === KEY || e.key === BIN || e.key === 'simple-memo.ui') soon(); });
 addEventListener('online', () => { paint(); wait = 2e3; soon(0); }); addEventListener('offline', paint);
 let hidden = 0;
 document.addEventListener('visibilitychange', async () => {

@@ -109,6 +109,12 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 .card p{margin:2px 0 6px;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .card small{font-size:14px;color:var(--soft);display:flex;gap:12px}
 .card small span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bin #sort,.bin #addNote{display:none}
+.binrow{margin-top:8px;padding-top:8px;border-top:1px solid color-mix(in srgb,currentColor 20%,transparent)}
+.thrown{padding-right:120px;cursor:pointer}.thrown .open{display:block;width:100%;min-height:0;text-align:start}.thrown p:empty{display:none}
+.thrown .back{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:6px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:15px}.thrown .back svg{width:17px;height:17px}
+.pc .thrown{padding-right:12px;padding-left:124px}.pc .thrown .back{right:auto;left:8px}
+.peek{white-space:pre-wrap;overflow-wrap:anywhere;max-height:46vh;overflow-y:auto;margin-bottom:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px}
 .empty{text-align:center;padding:14vh 20px;color:var(--soft)}
 .empty strong{display:block;color:var(--ink);font-size:20px;margin-bottom:4px}
 
@@ -373,6 +379,7 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
       <select id="sort" aria-label="정렬"><option value="updated">수정한 순</option><option value="created">만든 순</option><option value="title">제목 순</option><option value="manual">사용자 지정</option></select></div>
     <div class="note-bar" id="warn" hidden></div>
     <div class="note-bar" id="sample" hidden><span>둘러보기용 예시가 들어 있어요.</span><button id="clearSample">예시 지우기</button></div>
+    <div class="note-bar" id="binBar" hidden><span>비우기 전까지 계속 남아 있어요.</span><button id="emptyBin">휴지통 비우기</button></div>
     <div id="notes"></div>
   </main>
 </div>
@@ -390,7 +397,7 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
 <input type="file" id="file" accept=".json,application/json" hidden>
 <script>
 {
-const KEY='simple-memo.v1', UI='simple-memo.ui';
+const KEY='simple-memo.v1', UI='simple-memo.ui', BIN='simple-memo.trash'; // 휴지통은 따로 둔다. 예전 버전을 연 창이 저장해도 지워지지 않게
 const $=id=>document.getElementById(id);
 const paths={folder:'M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z',
  addf:'M12 5v14M5 12h14',all:'M6 3h9l4 4v14H6zM9 11h7M9 15h7',chev:'M9 5l7 7-7 7',left:'M15 5l-7 7 7 7',far:'M12 5l-7 7 7 7M19 5l-7 7 7 7',more:'M5 12h.01M12 12h.01M19 12h.01',
@@ -451,32 +458,51 @@ function clean(d){
   const folders=d.folders.filter(ok).map(f=>({id:f.id,name:str(f.name)||'이름 없는 폴더',parent:f.parent||null,open:f.open!==false,...(Number.isFinite(f.order)&&{order:f.order}),...(f.sample&&{sample:true})}));
   const by=new Map(folders.map(f=>[f.id,f]));
   for(const f of folders){const seen=new Set([f.id]);let p=f.parent;while(p){if(!by.has(p)||seen.has(p)){f.parent=null;break}seen.add(p);p=by.get(p).parent}}
-  const notes=d.notes.filter(ok).map(n=>({id:n.id,folder:by.has(n.folder)?n.folder:null,title:str(n.title),body:str(n.body),created:num(n.created),updated:num(n.updated),...(Number.isFinite(n.order)&&{order:n.order}),...(SIZES.includes(n.size)&&{size:n.size}),...packed(n.fmt),...(n.sample&&{sample:true})}));
-  return{v:1,folders,notes};
+  const tidyNote=n=>({id:n.id,folder:by.has(n.folder)?n.folder:null,title:str(n.title),body:str(n.body),created:num(n.created),updated:num(n.updated),...(Number.isFinite(n.order)&&{order:n.order}),...(SIZES.includes(n.size)&&{size:n.size}),...packed(n.fmt),...(n.sample&&{sample:true})}),notes=d.notes.filter(ok).map(tidyNote);
+  // 휴지통의 메모: 지운 때(trashed)와, 있던 폴더를 맨 위부터 적은 것(trail)을 함께 둔다
+  const trash=(Array.isArray(d.trash)?d.trash:[]).filter(ok).map(n=>({...tidyNote(n),folder:str(n.folder)||null,trashed:num(n.trashed),trail:(Array.isArray(n.trail)?n.trail:[]).filter(ok).map(f=>({id:f.id,name:str(f.name)||'이름 없는 폴더'}))}));
+  return{v:1,folders,notes,trash};
 }
 function seed(){
   const t=Date.now(),H=36e5,F=(id,name,parent=null)=>({id,name,parent,open:true,sample:true}),N=(id,folder,title,body,ago)=>({id,folder,title,body,created:t-ago,updated:t-ago,sample:true});
-  return{v:1,folders:[F('s-day','일상'),F('s-shop','장보기','s-day'),F('s-work','업무'),F('s-meet','회의록','s-work')],notes:[
+  return{v:1,trash:[],folders:[F('s-day','일상'),F('s-shop','장보기','s-day'),F('s-work','업무'),F('s-meet','회의록','s-work')],notes:[
    N('s-1','s-day','TJ 메모 사용법','메모를 누르면 이 화면에서 바로 고칠 수 있어요.\n글은 쓰는 동안 자동으로 저장돼요.\n제목 아래의 동그란 체크 단추(할 일)를 누르면 그 줄 앞에 동그란 체크박스가 생겨요.\n말풍선 단추(설명)를 누르면 할 일 아래에 설명을 달 수 있어요.\n\n폴더 옆 점 세 개를 누르면 하위 폴더를 만들거나 이름을 바꿀 수 있어요.\n폴더를 끌어서 다른 폴더에 놓으면 그 안으로 옮겨져요. 휴대폰에서는 길게 누른 뒤 끌어 주세요.',6e4),
    N('s-2','s-shop','주말 장보기','토요일 오전에 다녀오기\n- [x] 우유\n- [ ] 달걀 한 판\n- [ ] 찌개 재료\n  - [i] 두 사람이 먹을 만큼\n  - [ ] 대파\n  - [ ] 두부 두 모',3*H),
    N('s-3','s-meet','주간 회의','다음 주 일정 확인\n자료 초안은 수요일까지 공유\n궁금한 점 정리해서 가져가기',27*H),
    N('s-4','s-work','떠오른 생각','메모를 폴더별로 나누면 나중에 찾기 쉽다.',75*H)]};
 }
-let S,broken='',ui={folder:'all',sort:'updated'},cur=null,dirty=false,timer;
+const readBin=()=>{try{return clean({folders:[],notes:[],trash:JSON.parse(localStorage.getItem(BIN))}).trash}catch{return[]}}, stored=raw=>({...clean(JSON.parse(raw)),trash:readBin()});
+let S,binSaved=null,broken='',ui={folder:'all',sort:'updated'},cur=null,dirty=false,timer;
 try{const raw=localStorage.getItem(KEY);
-  if(raw){try{S=clean(JSON.parse(raw))}catch{localStorage.setItem(KEY+'.broken-'+Date.now(),raw);broken='저장된 메모를 읽지 못했어요. 원본은 지우지 않고 따로 보관했어요.'}}
+  if(raw){try{S=stored(raw)}catch{localStorage.setItem(KEY+'.broken-'+Date.now(),raw);broken='저장된 메모를 읽지 못했어요. 원본은 지우지 않고 따로 보관했어요.'}}
 }catch{broken='이 브라우저에서는 저장할 수 없어요. 창을 닫으면 메모가 사라져요.'}
 try{Object.assign(ui,JSON.parse(localStorage.getItem(UI))||{})}catch{}
-if(!S){S=seed();try{localStorage.removeItem('simple-memo.sync')}catch{}} // 메모를 잃은 채로 동기화하면 지운 것으로 보이므로 처음부터 다시 받게 한다
+if(!S){S=seed();S.trash=readBin();try{localStorage.removeItem('simple-memo.sync')}catch{}} // 메모를 잃은 채로 동기화하면 지운 것으로 보이므로 처음부터 다시 받게 한다
 const folder=id=>S.folders.find(f=>f.id===id), note=id=>S.notes.find(n=>n.id===id);
 const kids=p=>S.folders.filter(f=>f.parent===p).sort((a,b)=>(a.order??Infinity)-(b.order??Infinity)||a.name.localeCompare(b.name,'ko',{numeric:true}));
 const under=id=>[id,...kids(id).flatMap(f=>under(f.id))];
 const path=id=>{const f=folder(id);return f?(f.parent?path(f.parent)+' / ':'')+f.name:'폴더 없음'};
 const flat=(p=null,d=0)=>kids(p).flatMap(f=>[[f,d],...flat(f.id,d+1)]);
 
+/* 휴지통. S.trash는 고칠 때마다 새 배열로 바꾼다(저장할지 알아채는 기준) */
+const bin=()=>S.trash.filter(n=>!note(n.id)).sort((a,b)=>b.trashed-a.trashed); // 다른 기기에서 고쳐서 되살아난 메모는 보이지 않는다
+const chain=id=>{const f=folder(id);return f?[...chain(f.parent),{id:f.id,name:f.name}]:[]};
+function toTrash(ns){ // 폴더를 지우기 전에 부른다
+  const t=Date.now(),add=ns.filter(n=>!blank(n)).map(({sample,...n})=>({...n,trashed:t,trail:chain(n.folder)})),ids=new Set(add.map(n=>n.id));
+  S.trash=[...S.trash.filter(n=>!ids.has(n.id)),...add];S.notes=S.notes.filter(n=>!ns.includes(n));
+}
+function restore(id){ // 있던 폴더로 되돌리고, 폴더가 지워졌으면 폴더도 다시 만든다
+  const n=S.trash.find(x=>x.id===id);if(!n||note(id))return;
+  let up=null;for(const f of n.trail){if(!folder(f.id))S.folders.push({id:f.id,name:f.name,parent:up,open:true});up=f.id}
+  const{trashed,trail,...rest}=n;S.notes.push({...rest,folder:up});S.trash=S.trash.filter(x=>x!==n);save();if(!cur)draw();else if(!composing)render(base=model()); // 열어 둔 메모의 링크도 다시 살아난다
+  toast('메모를 '+(up?'‘'+folder(up).name+'’ 폴더로 ':'')+'되살렸어요',()=>open(id),'열기');
+}
 function save(){
   clearTimeout(timer);dirty=false;
-  try{localStorage.setItem(KEY,JSON.stringify(S));state('저장됨');if(!broken)$('warn').hidden=true;app.changed?.();return true}
+  try{
+    const{trash,...rest}=S,main=()=>localStorage.setItem(KEY,JSON.stringify(rest)),side=()=>{if(trash!==binSaved){localStorage.setItem(BIN,JSON.stringify(trash));binSaved=trash}};
+    try{side();main()}catch{main();side()} // 자리가 모자라면 메모 쪽을 먼저 줄여 본다
+    state('저장됨');if(!broken)$('warn').hidden=true;app.changed?.();return true}
   catch{state('저장 안 됨',true);warn('메모를 저장하지 못했어요. 저장 공간이 꽉 찼거나 막혀 있어요. 백업을 먼저 받아 두세요.');return false}
 }
 const COMPARE={title:(a,b)=>(a.title||words(a.body)).localeCompare(b.title||words(b.body),'ko',{numeric:true}),manual:(a,b)=>a.order-b.order||b.created-a.created,updated:(a,b)=>b.updated-a.updated,created:(a,b)=>b.created-a.created};
@@ -516,11 +542,12 @@ function drawTree(){
   const branch=(p,d,shut=false)=>h('ul',{hidden:shut},...kids(p).map(f=>{const ids=new Set(under(f.id));
     return h('li',{},row(f.id,f.name,'folder',d,S.notes.filter(n=>ids.has(n.folder)).length,f),kids(f.id).length?branch(f.id,d+1,!f.open):null)}));
   const loose=S.notes.filter(n=>!n.folder).length, y=$('tree').scrollTop;
-  $('tree').replaceChildren(row('all','전체 메모','all',0,S.notes.length),branch(null,0),...(loose||ui.folder==='none'?[row('none','폴더 없음','folder',0,loose)]:[]));
+  $('tree').replaceChildren(row('all','전체 메모','all',0,S.notes.length),branch(null,0),...(loose||ui.folder==='none'?[row('none','폴더 없음','folder',0,loose)]:[]),h('div',{className:'binrow'},row('trash','휴지통','trash',0,bin().length)));
   $('tree').scrollTop=y;treeEdges();
 }
 function drawList(){
-  const q=$('q').value.trim().toLowerCase(), by=ui.sort;
+  const q=$('q').value.trim().toLowerCase(), by=ui.sort, inBin=ui.folder==='trash';
+  document.body.classList.toggle('bin',inBin);$('binBar').hidden=!inBin||!bin().length;if(inBin)return drawBin(q);
   let ns=S.notes;
   if(ui.folder==='none')ns=ns.filter(n=>!n.folder);
   else if(ui.folder!=='all'){const ids=new Set(under(ui.folder));ns=ns.filter(n=>ids.has(n.folder))}
@@ -542,7 +569,25 @@ function drawList(){
   $('notes').replaceChildren(...out);
 }
 $('tree').addEventListener('scroll',treeEdges,{passive:true});new ResizeObserver(treeEdges).observe($('tree'));
-function draw(){if(ui.folder!=='all'&&ui.folder!=='none'&&!folder(ui.folder))ui.folder='all';drawTree();drawList()}
+function drawBin(q){
+  $('where').textContent='휴지통';$('sample').hidden=true;$('notes').classList.remove('manual');
+  const out=[];let last;
+  for(const n of bin().filter(n=>!q||(n.title+'\n'+plain(n.body)).toLowerCase().includes(q))){
+    const g=group(n.trashed),name=n.title||words(n.body).split('\n')[0]||'제목 없음';if(g!==last)out.push(h('h3',{},last=g));
+    out.push(h('div',{className:'card thrown','data-id':n.id,onclick(e){if(!e.target.closest('.back'))peek(n)}},h('button',{className:'open'},h('b',{},name)),h('p',{},plain(n.body).trim().slice(0,200).replace(/\s*\n+\s*/g,'  ')),
+      h('small',{},h('span',{},fmt(n.trashed)+'에 지움'),h('span',{},n.trail.map(f=>f.name).join(' / ')||'폴더 없음')),h('button',{className:'back','aria-label':name+' 되살리기',onclick(){restore(n.id)}},svg('undo'),'되살리기')))}
+  if(!out.length)out.push(h('div',{className:'empty'},h('strong',{},q?'찾는 메모가 없어요':'휴지통이 비어 있어요'),q?'다른 낱말로 검색해 보세요.':'지운 메모는 여기에 남아 있어서 언제든 되살릴 수 있어요.'));
+  $('notes').replaceChildren(...out);
+}
+function peek(n){ // 지운 메모의 내용을 보여 준다
+  show(h('h2',{tabIndex:-1,style:'outline:0'},n.title||'제목 없음'),h('div',{className:'peek',tabIndex:0},plain(n.body).trim()||'내용이 없어요.'),
+    h('div',{className:'end'},btn('영구 삭제',()=>wipe([n]),'danger'),h('span',{style:'flex:1'}),btn('닫기',()=>dlg.close()),btn('되살리기',()=>{dlg.close();restore(n.id)},'main')));dlg.querySelector('h2').focus();
+}
+function wipe(ns){
+  show(h('h2',{},ns.length>1?'메모 '+ns.length+'개를 영구 삭제할까요?':'이 메모를 영구 삭제할까요?'),h('p',{},'영구 삭제하면 다시 되살릴 수 없어요.'+(app.syncing?.()?' 다른 기기의 휴지통에서도 사라져요.':'')),
+    h('div',{className:'end'},cancel(),btn('영구 삭제',()=>{dlg.close();const ids=new Set(ns.map(n=>n.id));S.trash=S.trash.filter(n=>!ids.has(n.id));save();draw();toast('영구 삭제했어요')},'main danger')));
+}
+function draw(){if(ui.folder!=='trash'&&ui.folder!=='all'&&ui.folder!=='none'&&!folder(ui.folder))ui.folder='all';drawTree();drawList()}
 const drawer=on=>document.body.classList.toggle('drawer',on);
 function pick(id){ui.folder=id;saveUi();$('notes').scrollTop=0;draw();drawer(false)}
 
@@ -1019,7 +1064,7 @@ function putChip(c,at){
     l.t=a+t+z;l.s=l.s.slice(0,o)+wear(NONE).repeat(t.length)+l.s.slice(o);return[i,o+t.length+(/^\s/.test(z)?1:0)]});
 }
 function follow(id){
-  if(!note(id))return toast('링크한 메모가 삭제되어 열 수 없어요');
+  if(!note(id))return S.trash.some(n=>n.id===id)?toast('링크한 메모가 휴지통에 있어요',()=>restore(id),'되살리기'):toast('링크한 메모가 삭제되어 열 수 없어요');
   if(id===cur)return;
   const hop={id:cur,top:body.scrollTop,sel:sel()||last};document.activeElement?.blur?.();open(id,[...trail,hop]);
 }
@@ -1138,12 +1183,12 @@ function typed(){
 function newNote(){
   const t=Date.now(),n={id:uid(),folder:folder(ui.folder)?ui.folder:null,title:'',body:'',created:t,updated:t};
   if(S.notes.some(x=>x.order!==undefined)){lineUp();n.order=Math.min(...S.notes.map(x=>x.order))-1}
-  S.notes.push(n);$('q').value='';open(n.id);$('title').focus();
+  S.notes.push(n);if(ui.folder==='trash')ui.folder='all';$('q').value='';open(n.id);$('title').focus();
 }
 function removeNote(){
   const n=note(cur);if(!n)return;
-  S.notes=S.notes.filter(x=>x!==n);cur=null;stay();save();close();
-  if(!blank(n))toast('메모를 삭제했어요',()=>{if(!folder(n.folder))n.folder=null;S.notes.push(n);save();draw()});
+  toTrash([n]);cur=null;stay();save();close();
+  if(!blank(n))toast('메모를 휴지통으로 옮겼어요',()=>restore(n.id));
 }
 
 /* ---------- 폴더, 대화상자 ---------- */
@@ -1191,10 +1236,10 @@ function moveFolder(f){
 }
 function removeFolder(f){
   const ids=new Set(under(f.id)),ns=S.notes.filter(n=>ids.has(n.folder)),fs=S.folders.filter(x=>ids.has(x.id));
-  const what=[fs.length>1&&'하위 폴더 '+(fs.length-1)+'개',ns.length&&'메모 '+ns.length+'개'].filter(Boolean).join('와 ');
-  show(h('h2',{},f.name+' 폴더를 삭제할까요?'),what&&h('p',{},'안에 있는 '+what+'도 함께 삭제돼요.'),h('div',{className:'end'},cancel(),btn('삭제',()=>{
-    dlg.close();S.notes=S.notes.filter(n=>!ids.has(n.folder));S.folders=S.folders.filter(x=>!ids.has(x.id));save();draw();
-    toast('폴더를 삭제했어요',()=>{S.folders.push(...fs);S.notes.push(...ns);S=clean(S);save();draw()});
+  const what=[ns.length&&'안에 있는 메모 '+ns.length+'개는 휴지통으로 옮겨요.',fs.length>1&&'하위 폴더 '+(fs.length-1)+'개도 함께 삭제돼요.'].filter(Boolean).join(' ');
+  show(h('h2',{},f.name+' 폴더를 삭제할까요?'),what&&h('p',{},what),h('div',{className:'end'},cancel(),btn('삭제',()=>{
+    dlg.close();toTrash(ns);S.folders=S.folders.filter(x=>!ids.has(x.id));save();draw();
+    toast('폴더를 삭제했어요',()=>{const back=new Set(ns.map(n=>n.id));S.folders.push(...fs.filter(x=>!folder(x.id)));S.notes.push(...ns.filter(n=>!note(n.id)));S.trash=S.trash.filter(n=>!back.has(n.id));S=clean(S);save();draw()});
   },'main danger')));
 }
 function dropSample(){
@@ -1333,7 +1378,7 @@ function seek(){
 }
 deck.addEventListener('pointerdown',e=>{
   pulled=false;if(pull)return endPull(false);
-  const card=e.target.closest('.card');if(!card||e.button||!e.isPrimary)return;
+  const card=e.target.closest('.card:not(.thrown)');if(!card||e.button||!e.isPrimary)return;
   const touch=e.pointerType!=='mouse',grip=!!e.target.closest('.grip');
   pull={id:card.dataset.id,card,touch,grip,pid:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};
   if(touch&&!grip)pull.hold=setTimeout(raise,400);
@@ -1417,7 +1462,7 @@ else saver=async(name,data)=>{const a=h('a',{href:URL.createObjectURL(new Blob([
 function backup(){
   flush();const data=JSON.stringify({...S,...(Object.keys(ui.look).length&&{look:ui.look})},null,1),d=new Date(),name='memo-backup-'+[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')+'.json';
   const paste=h('textarea',{id:'paste',rows:3,placeholder:'복사해 둔 백업을 붙여넣기','aria-label':'백업 붙여넣기'});
-  show(h('h2',{},'백업과 가져오기'),h('p',{},app.syncing?.()?'메모는 이 기기와 동기화 계정에 저장돼요. 한쪽에서 지우면 다른 기기에서도 지워지니 가끔 백업해 두세요.':'메모는 지금 쓰는 이 기기의 브라우저에만 저장돼요. 브라우저 데이터를 지우면 함께 사라지니 가끔 백업해 두세요.'),
+  show(h('h2',{},'백업과 가져오기'),h('p',{},app.syncing?.()?'메모는 이 기기와 동기화 계정에 저장돼요. 한쪽에서 지우면 다른 기기에서도 휴지통으로 가요. 가끔 백업해 두세요.':'메모는 지금 쓰는 이 기기의 브라우저에만 저장돼요. 브라우저 데이터를 지우면 함께 사라지니 가끔 백업해 두세요.'),
     h('div',{className:'items'},
       saver&&btn('백업 파일 저장',async()=>{try{await saver(name,data);dlg.close();toast('백업 파일을 만들었어요')}catch{dlg.close();toast('파일을 저장하지 못했어요. 백업 복사를 써 보세요.')}}),
       btn('백업 복사',async()=>{try{await navigator.clipboard.writeText(data);dlg.close();toast('백업을 복사했어요')}catch{paste.value=data;paste.focus();paste.select()}}),
@@ -1431,6 +1476,7 @@ function merge(text){
   dropSample(); // 예시와 id가 같은 메모를 고쳐 쓴 백업이 예시에 밀리지 않게
   for(const f of d.folders)if(!folder(f.id))S.folders.push(f);
   for(const n of d.notes){const o=note(n.id);if(!o){S.notes.push(n);add++}else if(n.updated>o.updated){Object.assign(o,n);upd++}}
+  S.trash=[...S.trash,...d.trash.filter(n=>!S.trash.some(x=>x.id===n.id))].filter(n=>!note(n.id));
   if(!Object.keys(ui.look).length&&Object.keys(look).length){ui.look=look;paintLook();saveUi()} // 이 기기에서 고른 색이 있으면 그대로 둔다
   S=clean(S);const ok=save();draw();if(ok)toast('메모 '+add+'개를 추가하고 '+upd+'개를 갱신했어요');
 }
@@ -1439,7 +1485,7 @@ function merge(text){
 $('addFolder').append(svg('addf'));$('backup').append(svg('disk'),h('span',{className:'full'},'백업과 가져오기'),h('span',{className:'short'},'백업'));$('settings').append(svg('gear'),'설정');$('settings').onclick=settings;$('panes').append(svg('panes'));$('menu').append(svg('menu'));$('findIcon').append(svg('find'));
 ;$('back').append(svg('left'),'목록');$('del').append(svg('trash'));
 $('addFolder').onclick=()=>addFolder();$('backup').onclick=backup;$('addNote').onclick=newNote;$('back').onclick=close;$('del').onclick=removeNote;
-$('menu').onclick=()=>drawer(true);$('shade').onclick=()=>drawer(false);$('clearSample').onclick=clearSample;
+$('menu').onclick=()=>drawer(true);$('shade').onclick=()=>drawer(false);$('clearSample').onclick=clearSample;$('emptyBin').onclick=()=>wipe(bin());
 $('q').oninput=drawList;$('sort').value=ui.sort;$('sort').onchange=e=>{if(e.target.value==='manual'&&lineUp(ui.sort))save();ui.sort=e.target.value;saveUi();drawList()};
 $('title').oninput=typed;$('check').append(svg('check'),h('span',{},'할 일'));$('link').append(svg('link'));$('link').onclick=pickLink;$('date').append(svg('date'));$('date').onclick=putDate;$('rule').append(svg('rule'));$('rule').onclick=putRule;$('return').onclick=goBack;$('desc').append(svg('desc'),h('span',{},'설명'));$('desc').onclick=toggleDesc;$('in').append(svg('in'));$('out').append(svg('out'));$('in').onclick=()=>indent(1);$('out').onclick=()=>indent(-1);
 $('color').onclick=()=>{pal=pal===0?null:0;palette()};$('mark').onclick=()=>{pal=pal===1?null:1;palette()};
@@ -1493,9 +1539,10 @@ for(const box of[$('notes'),body]){
 addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 addEventListener('storage',e=>{ // 다른 탭에서 바뀐 내용을 받아 온다
   if(e.key===UI&&e.newValue){try{ui.look=JSON.parse(e.newValue).look;paintLook()}catch{}return}
+  if(e.key===BIN){S.trash=binSaved=readBin();if(!cur)draw();return}
   if(e.key!==KEY||!e.newValue)return;
   endDrag(false);endPull(false);endCarry();
-  try{const mine=cur&&note(cur);S=clean(JSON.parse(e.newValue));
+  try{const mine=cur&&note(cur);S=stored(e.newValue);binSaved=S.trash;
     if(!cur)draw();
     else if(dirty||!note(cur)&&mine){const n=note(cur);n?Object.assign(n,mine):S.notes.push(mine)}
     else fill(note(cur))}catch{}
@@ -1506,7 +1553,7 @@ Object.assign(app,{ui,note,folder,uid,clean,blank,words,save,saveUi,paintLook,fl
   unsaved:()=>dirty,editing:id=>cur===id,
   // 끌거나 창을 연 동안에는 아무것도 바꾸지 않고, 쓰고 있는 메모는 글자 조합과 저장이 끝난 뒤에 바꾼다
   busy:id=>id?id===cur&&(composing||dirty||!!carry||!!haul):!!(drag||pull||haul||dlg.open&&!dlg.querySelector('#sync,#syncRow')),
-  reload(){if(dirty)return;try{const s=clean(JSON.parse(localStorage.getItem(KEY)));if(JSON.stringify(s)===JSON.stringify(S))return;S=s;app.refresh({changed:new Set(['n-'+cur]),gone:new Set()})}catch{}},
+  reload(){if(dirty)return;try{const s=stored(localStorage.getItem(KEY));if(JSON.stringify(s)===JSON.stringify(S))return;S=s;app.refresh({changed:new Set(['n-'+cur]),gone:new Set()})}catch{}},
   dropSample(){ // 예시는 기기마다 들어 있으므로 올리지 않고 지운다. 고친 메모가 든 폴더와 열어 둔 메모는 남긴다
     if(![...S.notes,...S.folders].some(x=>x.sample))return;
     if(cur&&note(cur))delete note(cur).sample;dropSample();for(const x of[...S.notes,...S.folders])delete x.sample;save();if(!cur)draw()},
