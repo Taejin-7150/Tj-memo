@@ -119,7 +119,7 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 .empty strong{display:block;color:var(--ink);font-size:20px;margin-bottom:4px}
 
 /* 캘린더: 연, 월, 주 보기. 월 보기는 아래(넓은 화면은 오른쪽)에 고른 날의 목록이 붙는다. 칸 높이 --rh는 drawCal이 정한다 */
-#cal{height:100%;display:flex;flex-direction:column}#cal .bar h2{margin:0;font-size:18px}
+#cal{height:100%;display:flex;flex-direction:column}#cal .bar h2{margin:0;font-size:18px}#calBack svg{width:24px;height:24px;stroke-width:2.2}
 #calNav{display:flex;align-items:center;gap:2px;padding:4px 8px;border-bottom:1px solid var(--line)}#calNav i{flex:1}#calNav .icon{width:40px}
 #calTitle{font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}#calToday{padding:0 8px;border-radius:8px;white-space:nowrap}
 .views{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.views button{width:40px;min-height:40px}.views [aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:700}
@@ -434,7 +434,7 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
   </main>
 </div>
 <section id="cal" hidden aria-label="캘린더">
-  <div class="bar"><button class="back" id="calBack"></button><h2>캘린더</h2><button id="calPick" aria-controls="calMemos"></button></div>
+  <div class="bar"><button class="icon" id="calBack" aria-label="목록으로 돌아가기" title="목록으로 돌아가기"></button><h2>캘린더</h2><button id="calPick" aria-controls="calMemos"></button></div>
   <div id="calNav"><button class="icon" id="calPrev"></button><strong id="calTitle" aria-live="polite"></strong><button class="icon" id="calNext"></button><button id="calToday">오늘</button><i></i><div class="views" role="group" aria-label="보기"><button data-v="year" aria-label="연 보기">연</button><button data-v="month" aria-label="월 보기">월</button><button data-v="week" aria-label="주 보기">주</button></div></div>
   <div id="calMain"><div id="calMemos" role="group" aria-label="캘린더에 표시할 메모"></div><div id="calBox"></div></div>
 </section>
@@ -457,6 +457,7 @@ const $=id=>document.getElementById(id);
 const paths={folder:'M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z',
  addf:'M12 5v14M5 12h14',all:'M6 3h9l4 4v14H6zM9 11h7M9 15h7',chev:'M9 5l7 7-7 7',left:'M15 5l-7 7 7 7',far:'M12 5l-7 7 7 7M19 5l-7 7 7 7',more:'M5 12h.01M12 12h.01M19 12h.01',
  cal:'M5 5h14a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-12A1.5 1.5 0 0 1 5 5zM3.5 9.5h17M8 3v4M16 3v4M8 13.2h.01M12 13.2h.01M16 13.2h.01M8 16.7h.01M12 16.7h.01',page:'M5 5h14a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-12A1.5 1.5 0 0 1 5 5zM3.5 9.5h17M8 3v4M16 3v4',ring:'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16z',
+ list:'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
  grip:'M4 9h16M4 15h16',repeat:'M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3',menu:'M4 7h16M4 12h16M4 17h16',find:'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16 16l5 5',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',check:'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM8.5 12.2l2.4 2.4 4.6-5',in:'M4 5h16M11 10h9M11 14h9M4 19h16M4 9l3 3-3 3',out:'M4 5h16M11 10h9M11 14h9M4 19h16M7 9l-3 3 3 3',desc:'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5',link:'M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7l-1.3 1.3M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7l1.3-1.3',date:'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10.5h16M8.5 3.5v4M15.5 3.5v4M8 15h3',plan:'M5 5h14a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-12A1.5 1.5 0 0 1 5 5zM3.5 9.5h17M8 3v4M16 3v4M8.5 14.5l2.5 2.5 4.5-4.5',carry:'M3.5 4h8v8h-8zM5.5 8l1.6 1.6 2.7-3M15.5 8h4.5v9.5H9M12 14.5l-3 3 3 3',rule:'M3 12h18M6 4v3.5h12V4M6 20v-3.5h12V20',undo:'M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3',gear:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM9 15a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',panes:'M4 5h16v14H4zM10 5v14',disk:'M12 4v11M7 10l5 5 5-5M4 20h16'};
 const svg=n=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS('http://www.w3.org/2000/svg','path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');p.setAttribute('d',paths[n]);if(n==='more')p.setAttribute('stroke-width','3');s.append(p);return s};
 // 사용자 글은 항상 텍스트로만 넣는다
@@ -1655,7 +1656,7 @@ function merge(text){
 }
 
 /* ---------- 연결 ---------- */
-$('addFolder').append(svg('addf'));$('calBtn').append(svg('cal'));$('calBtn').onclick=()=>openCal();$('calBack').append(svg('left'),'목록');$('calBack').onclick=closeCal;$('calPick').onclick=()=>{ui.calList=$('calMemos').hidden;drawCal();saveUi()};$('calPrev').append(svg('left'));$('calNext').append(svg('chev'));$('calPrev').onclick=()=>stepCal(-1);$('calNext').onclick=()=>stepCal(1);
+$('addFolder').append(svg('addf'));$('calBtn').append(svg('cal'));$('calBtn').onclick=()=>openCal();$('calBack').append(svg('list'));$('calBack').onclick=closeCal;$('calPick').onclick=()=>{ui.calList=$('calMemos').hidden;drawCal();saveUi()};$('calPrev').append(svg('left'));$('calNext').append(svg('chev'));$('calPrev').onclick=()=>stepCal(-1);$('calNext').onclick=()=>stepCal(1);
 $('calToday').onclick=()=>{calAt.date=today();turnCal()};for(const b of $('cal').querySelectorAll('.views button'))b.onclick=()=>{calAt.view=b.dataset.v;turnCal()};
 $('backup').append(svg('disk'),h('span',{className:'full'},'백업과 가져오기'),h('span',{className:'short'},'백업'));$('settings').append(svg('gear'),'설정');$('settings').onclick=settings;$('panes').append(svg('panes'));$('menu').append(svg('menu'));$('findIcon').append(svg('find'));
 ;$('back').append(svg('left'),'목록');$('del').append(svg('trash'));
