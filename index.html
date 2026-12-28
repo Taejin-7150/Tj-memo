@@ -123,7 +123,15 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 #calNav{display:flex;align-items:center;gap:2px;padding:4px 8px;border-bottom:1px solid var(--line)}#calNav i{flex:1}#calNav .icon{width:40px}
 #calTitle{font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}#calToday{padding:0 8px;border-radius:8px;white-space:nowrap}
 .views{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.views button{width:40px;min-height:40px}.views [aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:700}
-#calBox{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y}
+#calPick{display:flex;align-items:center;gap:6px;margin-left:8px;padding:0 12px;border-radius:10px;background:var(--pad-on);color:var(--on-ink);white-space:nowrap}#calPick svg{width:16px;height:16px;transform:rotate(90deg)}#calPick[aria-expanded=true] svg{transform:rotate(-90deg)}
+/* 표시할 메모 목록: 좁으면 달력 위에 펼치고, 넓으면 왼쪽에 둔다 */
+#calMain{flex:1;min-height:0;display:flex;flex-direction:column}
+#calMemos{flex:none;max-height:42%;overflow-y:auto;padding:4px 8px;border-bottom:1px solid var(--line)}
+#calMemos label{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 8px;border-radius:8px;cursor:pointer}#calMemos label:hover{background:color-mix(in srgb,var(--tint) 22%,transparent)}
+#calMemos input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--tick)}#calMemos span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#calMemos small{flex:0 1 auto;max-width:40%;font-size:13px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#calMemos .every{font-weight:700;border-bottom:1px solid var(--line);border-radius:0}
+@media(min-width:1100px){#calMain{flex-direction:row}#calMemos{width:clamp(210px,19%,300px);max-height:none;border-bottom:0;border-right:1px solid var(--line)}#calMemos label:not(.every){flex-wrap:wrap;gap:0 10px;padding-block:7px}#calMemos label:not(.every) small{flex:1 0 100%;max-width:none;padding-left:30px}}
+#calBox{flex:1;min-width:0;min-height:0;overflow-y:auto;touch-action:pan-y}
 .sun{color:var(--red)}.sat{color:var(--blue)}
 .mo{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:0 4px}.mo>small{height:26px;line-height:26px;text-align:center;font-size:13px}
 .mo button{height:var(--rh);min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:1px;padding:2px 1px 0;border-top:1px solid var(--line);text-align:start}
@@ -186,6 +194,8 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 .done{color:var(--soft);text-decoration:line-through}
 .done::before{border-color:var(--tick);background:var(--tick)}
 .done::after{content:"";position:absolute;left:calc(var(--in) + 3px + max(18px,1.1em)*.36);top:calc((var(--lh) - max(18px,1.1em))/2 + max(18px,1.1em)*.2);width:calc(max(18px,1.1em)*.28);height:calc(max(18px,1.1em)*.5);border:solid var(--on-tick);border-width:0 2px 2px 0;transform:rotate(42deg);pointer-events:none}
+/* 캘린더에서 골라 연 줄 */
+.ln.here{background-color:light-dark(#ffe79a,#5a4814);border-radius:6px}
 /* 일정: 동그라미 대신 달력 모양. 끝내면 속이 찬 달력에 체크가 파인다 */
 .plan::before{left:calc(var(--in) + 2px);top:calc((var(--lh) - max(20px,1.25em))/2);width:max(20px,1.25em);height:max(20px,1.25em);border:0;border-radius:0;background:var(--box);-webkit-mask:var(--i) center/100% no-repeat;mask:var(--i) center/100% no-repeat;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 2.5v4M16 2.5v4'/%3E%3C/svg%3E")}
 .plan:hover::before,.plan.done::before{background:var(--tick)}
@@ -424,9 +434,9 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
   </main>
 </div>
 <section id="cal" hidden aria-label="캘린더">
-  <div class="bar"><button class="back" id="calBack"></button><h2>캘린더</h2></div>
+  <div class="bar"><button class="back" id="calBack"></button><h2>캘린더</h2><button id="calPick" aria-controls="calMemos"></button></div>
   <div id="calNav"><button class="icon" id="calPrev"></button><strong id="calTitle" aria-live="polite"></strong><button class="icon" id="calNext"></button><button id="calToday">오늘</button><i></i><div class="views" role="group" aria-label="보기"><button data-v="year" aria-label="연 보기">연</button><button data-v="month" aria-label="월 보기">월</button><button data-v="week" aria-label="주 보기">주</button></div></div>
-  <div id="calBox"></div>
+  <div id="calMain"><div id="calMemos" role="group" aria-label="캘린더에 표시할 메모"></div><div id="calBox"></div></div>
 </section>
 <section id="edit" hidden aria-label="메모 편집">
   <div class="bar"><button class="back" id="back"></button><select id="folderOf" aria-label="폴더"></select><span id="state" role="status"></span><button class="icon" id="del" aria-label="메모 삭제" title="메모 삭제"></button></div>
@@ -569,7 +579,7 @@ const saveUi=()=>{try{localStorage.setItem(UI,JSON.stringify(ui))}catch{}app.cha
 const state=(t,bad)=>{$('state').textContent=t;$('state').className=bad?'bad':''};
 const warn=t=>{$('warn').textContent=t;$('warn').hidden=false};
 const flush=()=>{if(dirty)save();if(cur)stay()};
-const stay=()=>{ui.at=cur?{note:cur,time:Date.now(),trail,cal:calOn}:null;saveUi()}; // 접고 펼 때 앱이 화면을 새로 열어도 쓰던 메모로 돌아온다
+const stay=()=>{ui.at=cur?{note:cur,time:Date.now(),trail,cal:calOn,spot:spotted}:null;saveUi()}; // 접고 펼 때 앱이 화면을 새로 열어도 쓰던 메모로 돌아온다
 
 /* ---------- 그리기 ---------- */
 const day=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
@@ -642,27 +652,36 @@ function pick(id){ui.folder=id;saveUi();$('notes').scrollTop=0;draw();drawer(fal
 /* ---------- 캘린더 ---------- */
 // 메모에 적힌 할 일과 일정을 날짜별로 보여 주기만 한다. 누르면 그 메모의 그 줄로 간다
 let calOn=false,calAt={view:'month',date:''}; // calOn이면 편집 화면을 닫았을 때 목록 대신 캘린더로 돌아온다
-function dues(){ // 날짜 -> 항목들. 일정은 제 날짜, 할 일은 제 날짜와 들어 있는 구분선 날짜 중 늦은 쪽(이월한 할 일은 옮겨 간 날)
-  const by=new Map();
+function dues(){ // from: 날짜가 있는 항목이 든 메모들, by: 날짜 -> 표시할 항목들(체크를 푼 메모 ui.calOff는 뺀다). 일정은 제 날짜, 할 일은 제 날짜와 들어 있는 구분선 날짜 중 늦은 쪽(이월한 할 일은 옮겨 간 날)
+  const by=new Map(),from=new Set(),off=new Set(ui.calOff);
   for(const n of S.notes){let day='';parse(n.body).forEach((l,i)=>{
     if(isRule(l.t[0])){day=dateOf(l);return}if(l.k!==1&&l.k!==2||bare(l))return;
-    const own=dateOf(l)||'',plan=isPlan(l),date=plan||own>day?own:day,text=unlink(own?l.t.slice(1):l.t,linkName).trim();if(!date||!text)return;
-    if(!by.has(date))by.set(date,[]);by.get(date).push({id:n.id,i,plan,at:atOf(l),done:l.k===2,rep:repOf(l),text,memo:n.title.trim()||'제목 없음'})})}
+    const own=dateOf(l)||'',plan=isPlan(l),date=plan||own>day?own:day,text=unlink(own?l.t.slice(1):l.t,linkName).trim();if(!date||!text)return;from.add(n);if(off.has(n.id))return;
+    if(!by.has(date))by.set(date,[]);by.get(date).push({id:n.id,i,plan,at:atOf(l),done:l.k===2,rep:repOf(l),text,memo:linkName(linkChar(n.id))})})}
   const rank=x=>x.plan?x.at:'~~'; // 종일 일정, 시간 순 일정, 할 일
   for(const L of by.values())L.sort((a,b)=>rank(a)<rank(b)?-1:rank(a)>rank(b)?1:0);
-  return by;
+  return{by,from:[...from]};
+}
+function drawMemos(from){ // 표시할 메모 목록. 체크를 푼 것만 기억하므로 새 메모는 저절로 나온다
+  const box=$('calMemos'),off=new Set(ui.calOff),shown=from.filter(n=>!off.has(n.id)).length,open=ui.calList??wide()>=1100,had=document.activeElement?.dataset.memo,y=box.scrollTop;
+  const set=ids=>{ui.calOff=ids;drawCal();saveUi()};
+  const line=(key,name,sub,checked,onchange)=>{const i=h('input',{type:'checkbox',checked,'data-memo':key,onchange});return h('label',{className:key?'':'every',title:name},i,h('span',{},name),sub?h('small',{},sub):null)};
+  const all=line('','모두 표시','',shown===from.length,()=>set(shown===from.length?from.map(n=>n.id):[]));all.firstChild.indeterminate=shown>0&&shown<from.length;
+  box.hidden=!open||!from.length;$('calPick').hidden=!from.length;$('calPick').setAttribute('aria-expanded',String(!box.hidden));
+  $('calPick').replaceChildren('메모 '+shown+'/'+from.length,svg('chev'));$('calPick').setAttribute('aria-label','표시할 메모 고르기, '+from.length+'개 중 '+shown+'개 표시');
+  box.replaceChildren(all,...from.map(n=>[n,linkName(linkChar(n.id))]).sort((a,b)=>a[1].localeCompare(b[1],'ko',{numeric:true})).map(([n,name])=>line(n.id,name,path(n.folder),!off.has(n.id),()=>set(off.has(n.id)?[...off].filter(x=>x!==n.id&&note(x)):[...off,n.id].filter(note)))));
+  box.scrollTop=y;if(had!==undefined)box.querySelector('[data-memo="'+had+'"]')?.focus({preventScroll:true});
 }
 const tone=d=>['sun','','','','','','sat'][dayOf(d).w],tally=L=>{const e=L.filter(x=>x.plan).length,t=L.length-e;return[e&&'일정 '+e,t&&'할 일 '+t].filter(Boolean).join(', ')};
 const dueIcon=x=>svg(x.plan?x.done?'plan':'page':x.done?'check':'ring'); // 일정은 달력, 할 일은 동그라미. 끝냈으면 체크가 들어간다
 const dueRow=x=>h('button',{className:'due'+(x.done?' fin':''),onclick(){jump(x)}},dueIcon(x),
   h('span',{},h('span',{},x.plan?h('time',{},clock(x.at)):null,x.text,...badge(x.rep)),h('small',{},x.memo)));
-function jump(x){ // 메모를 열고 그 줄을 보여 준다
+function jump(x){ // 메모를 열고 그 줄을 보여 준다. 편집 도구도 그 줄에 쓰인다
   open(x.id);const e=body.children[x.i];if(!e)return;
-  body.scrollTop+=e.getBoundingClientRect().top-body.getBoundingClientRect().top-body.clientHeight/3;aimRow(x.i);
-  e.animate?.({boxShadow:['inset 0 0 0 99px color-mix(in srgb,var(--pad) 70%,transparent)','inset 0 0 0 99px transparent']},{duration:1600});
+  body.scrollTop+=e.getBoundingClientRect().top-body.getBoundingClientRect().top-body.clientHeight/3;last={a:[x.i,base[x.i].t.length],b:[x.i,base[x.i].t.length]};marks();spotAt(x.i);stay();
 }
 function drawCal(){
-  const box=$('calBox'),{view,date}=calAt,[y,m]=date.split('-').map(Number),now=today(),by=dues(),on=d=>by.get(d)||[],wideCal=wide()>820,keep=box.scrollTop;
+  const box=$('calBox'),{view,date}=calAt,[y,m]=date.split('-').map(Number),now=today(),{by,from}=dues(),on=d=>by.get(d)||[],wideCal=wide()>820,keep=box.scrollTop;drawMemos(from);
   const sunday=d=>plus(d,-dayOf(d).w),weekHead=()=>[...WEEK].map((t,w)=>h('small',{className:['sun','','','','','','sat'][w]},t));
   for(const b of $('cal').querySelectorAll('.views button'))b.setAttribute('aria-pressed',String(b.dataset.v===view));
   const unit={year:'해',month:'달',week:'주'}[view];for(const[id,t]of[['calPrev','지난 '],['calNext','다음 ']]){$(id).setAttribute('aria-label',t+unit);$(id).title=t+unit}
@@ -770,6 +789,10 @@ const read=()=>{const L=[...body.childNodes].flatMap(lines);return L.length?L:[{
 const messy=e=>e.nodeName!=='DIV'||!e.classList.contains('ln')||e.textContent.includes('\n')||[...e.children].some(c=>c.nodeName!=='BR'&&!chip(c)&&(!c.matches('span.m')||[...c.children].some(x=>!chip(x))))||!e.textContent&&e.firstChild?.nodeName!=='BR';
 const pieces=l=>{let p=0;return l.t?runs(l.s).flatMap(r=>{const t=(l.t.slice(p,p+=r.length).match(/[\uE000-\uF8FF]|[^\uE000-\uF8FF]+/g)||[]).map(x=>isLink(x)?makeChip(x):x);if(r[0]===NONE)return t;const[c,m]=part(r[0]);return h('span',{className:'m'+(c?' c'+c:'')+(m?' h'+m:''),'data-s':r[0]},...t)}):[h('br')]};
 const cls=l=>['ln','ln todo','ln todo done','ln todo desc'][l.k]+(isPlan(l)?' plan':'')+(l.k&&l.d?' d'+l.d:'');
+// 캘린더에서 고른 줄은 본문의 다른 곳이나 제목을 누를 때까지 음영을 남긴다
+let spotted=-1,spotText='';
+function spotAt(i){if(spotted===i)return;body.children[spotted]?.classList.remove('here');spotted=i;spotText=base?.[i]?.t;body.children[i]?.classList.add('here')}
+document.addEventListener('click',e=>{if(spotted<0||!cur)return;const l=e.target.closest?.('#body>.ln');if(l?l!==body.children[spotted]:e.target===body||e.target===$('title'))spotAt(-1)});
 function guides(L){ // 줄마다 연결선 모양을 정한다. 아래에서부터 보며 같은 단계의 줄이 뒤에 더 있는지 기억한다
   let more=[];const out=[];
   for(let i=L.length-1;i>=0;i--){const l=L[i];if(!l.k){more=[];out[i]='';continue}
@@ -778,7 +801,7 @@ function guides(L){ // 줄마다 연결선 모양을 정한다. 아래에서부�
   return out;
 }
 function render(L){ // 바뀐 줄만 새로 만들고, 바뀐 것이 있으면 true
-  const G=guides(L),look=i=>cls(L[i])+G[i];
+  const G=guides(L),look=i=>cls(L[i])+G[i]+(i===spotted?' here':'');
   let hit=false;const old=[...body.childNodes];
   const fit=(e,i)=>{if(messy(e))return false;const o=lines(e)[0],l=L[i];
     if(o.t!==l.t||!composing&&!fresh(e)||o.s!==l.s&&!composing)return false; // 조합 중인 글자는 건드리면 입력이 끊긴다
@@ -916,7 +939,9 @@ function shift(L,s,dir){
   if(dir>0?!up?.k||L[f].d>up.d||all.some(l=>l.d>=DEEP):!picked.some(l=>l.d))return false;
   for(const l of all)l.d=Math.max(0,l.d+dir);return true;
 }
-const indent=dir=>{if(document.activeElement!==body)body.focus({preventScroll:true});change((L,s)=>{shift(L,s,dir);return[s.a,s.b]})};
+// 도구를 쓰기 전에 본문을 잡는다. 커서를 둔 적이 없으면 마지막으로 고른 줄에 둔다
+const hold=()=>{const at=sel()||last;if(document.activeElement===body)return;body.focus({preventScroll:true});if(at)place(at.a,at.b)};
+const indent=dir=>{hold();change((L,s)=>{shift(L,s,dir);return[s.a,s.b]})};
 /* ---------- 메모 링크 ---------- */
 let trail=[]; // 링크를 타고 온 길: [{id, top, sel}]
 function pickLink(){
@@ -1224,11 +1249,11 @@ function crumb(){
   if(x)b.replaceChildren(svg('undo'),h('span',{},'‘'+linkName(linkChar(x.id))+'’ 메모로 돌아가기'));
 }
 const off=(id,x)=>$(id).setAttribute('aria-disabled',String(x));
-const toggleList=()=>{body.focus({preventScroll:true});change((L,s)=>{
+const toggleList=()=>{hold();change((L,s)=>{
   const R=L.slice(s.a[0],s.b[0]+1),aim=R.filter(l=>l.t||R.length===1),on=aim.some(l=>!l.k||l.k===3||isPlan(l));
   for(const l of aim){if(on&&isPlan(l)){const x=links.get(l.t[0]);l.t=dateChar(x.date,'todo',x.rep,x.orig)+l.t.slice(1)}if(on&&l.k!==1&&l.k!==2){const n=stamp(l);for(const p of[s.a,s.b])if(L[p[0]]===l)p[1]+=n}l.k=on?(l.k===2?2:1):0;if(!l.k)l.d=0}return[s.a,s.b]})};
 // 설명: 글이 있는 할 일에서 누르면 바로 아래에 한 단계 들어간 설명 줄을 넣고, 그 밖에는 그 줄을 설명으로 바꾼다
-const toggleDesc=()=>{body.focus({preventScroll:true});change((L,s)=>{
+const toggleDesc=()=>{hold();change((L,s)=>{
   const i=s.a[0],l=L[i];
   if(s.a+''===s.b+''&&!bare(l)&&(l.k===1||l.k===2)){L.splice(i+1,0,{t:'',s:'',k:3,d:Math.min(l.d+1,DEEP)});return[i+1,0]}
   const R=L.slice(i,s.b[0]+1),aim=R.filter(l=>l.t||R.length===1),on=aim.some(l=>l.k!==3);
@@ -1302,11 +1327,11 @@ document.addEventListener('selectionchange',()=>{if(cur&&!composing)marks()});
 
 /* ---------- 편집 ---------- */
 const options=(sel,skip=new Set(),none='폴더 없음')=>[h('option',{value:'',selected:!sel},none),...flat().filter(([f])=>!skip.has(f.id)).map(([f,d])=>h('option',{value:f.id,selected:f.id===sel},'\u00a0\u00a0'.repeat(d)+f.name))];
-function fill(n){$('title').value=n.title;if(shown!==n.id||!base||encode(base)!==n.body||JSON.stringify(looks(base))!==JSON.stringify(n.fmt)){shown=n.id;composing=false;render(base=parse(n.body,n.fmt));hist=[snap()];at=0}showSize(n);marks();$('folderOf').replaceChildren(...options(n.folder));$('when').textContent=fmt(n.created)+'에 만듦'}
+function fill(n){$('title').value=n.title;if(shown!==n.id||!base||encode(base)!==n.body||JSON.stringify(looks(base))!==JSON.stringify(n.fmt)){shown=n.id;composing=false;base=parse(n.body,n.fmt);if(spotted>=0&&base[spotted]?.t!==spotText)spotted=base.findIndex(l=>l.t===spotText);render(base);hist=[snap()];at=0}showSize(n);marks();$('folderOf').replaceChildren(...options(n.folder));$('when').textContent=fmt(n.created)+'에 만듦'}
 function open(id,hops=[],swap=false){
   const n=note(id);if(!n)return close();
   if(cur&&cur!==id)leave();
-  endCarry();trail=hops;crumb();cur=id;shown=last=pal=pen[0]=pen[1]=row=caretRow=null;fill(n);state('저장됨');body.scrollTop=0;
+  endCarry();trail=hops;crumb();cur=id;spotted=-1;shown=last=pal=pen[0]=pen[1]=row=caretRow=null;fill(n);state('저장됨');body.scrollTop=0;
   $('home').hidden=$('cal').hidden=true;$('edit').hidden=false;stay();
   if(location.hash!=='#note-'+id)swap?location.replace('#note-'+id):location.hash='note-'+id;
 }
@@ -1630,7 +1655,7 @@ function merge(text){
 }
 
 /* ---------- 연결 ---------- */
-$('addFolder').append(svg('addf'));$('calBtn').append(svg('cal'));$('calBtn').onclick=()=>openCal();$('calBack').append(svg('left'),'목록');$('calBack').onclick=closeCal;$('calPrev').append(svg('left'));$('calNext').append(svg('chev'));$('calPrev').onclick=()=>stepCal(-1);$('calNext').onclick=()=>stepCal(1);
+$('addFolder').append(svg('addf'));$('calBtn').append(svg('cal'));$('calBtn').onclick=()=>openCal();$('calBack').append(svg('left'),'목록');$('calBack').onclick=closeCal;$('calPick').onclick=()=>{ui.calList=$('calMemos').hidden;drawCal();saveUi()};$('calPrev').append(svg('left'));$('calNext').append(svg('chev'));$('calPrev').onclick=()=>stepCal(-1);$('calNext').onclick=()=>stepCal(1);
 $('calToday').onclick=()=>{calAt.date=today();turnCal()};for(const b of $('cal').querySelectorAll('.views button'))b.onclick=()=>{calAt.view=b.dataset.v;turnCal()};
 $('backup').append(svg('disk'),h('span',{className:'full'},'백업과 가져오기'),h('span',{className:'short'},'백업'));$('settings').append(svg('gear'),'설정');$('settings').onclick=settings;$('panes').append(svg('panes'));$('menu').append(svg('menu'));$('findIcon').append(svg('find'));
 ;$('back').append(svg('left'),'목록');$('del').append(svg('trash'));
@@ -1719,6 +1744,7 @@ const was=ui.at&&Date.now()-ui.at.time<12e4?ui.at:null;
 paintLook();layout();draw();if(was?.cal&&location.hash!=='#calendar'){calOn=true;calAt=ui.cal?.date?{...ui.cal}:{view:'month',date:today()};$('back').lastChild.data='캘린더'}route();
 if(!cur&&was&&note(was.note))open(was.note);
 if(was&&cur===was.note&&Array.isArray(was.trail)){trail=was.trail;crumb();stay()}
+if(was&&cur===was.note&&was.spot>=0&&body.children[was.spot]){spotAt(was.spot);body.children[was.spot].scrollIntoView({block:'center'});stay()}
 if(!$('warn').textContent)save();
 navigator.storage?.persist?.().catch(()=>{});
 window.claude?.hot?.snapshot?.(()=>{flush();return{note:cur}});
