@@ -130,8 +130,8 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 .mo button>b,.yr b{font-weight:500;font-variant-numeric:tabular-nums}.mo button>b{align-self:center;min-width:22px;height:22px;line-height:22px;border-radius:11px;text-align:center;font-size:13px;flex:none}
 .mo .off>*{opacity:.4}.mo .now>b,.yr .now{background:var(--ink);color:var(--paper)!important;font-weight:700}
 .mo [aria-pressed=true]{background:color-mix(in srgb,var(--tint) 30%,transparent);box-shadow:inset 0 0 0 1.5px var(--ink);border-radius:8px}
-.mo i{flex:none;font-style:normal;font-size:10.5px;line-height:15px;height:15px;margin:0 1px;padding:0 3px;border-radius:3px;white-space:nowrap;overflow:hidden;background:color-mix(in srgb,var(--ink) 8%,transparent)}
-.mo i.ev{background:color-mix(in srgb,var(--tick) 20%,transparent)}.mo i.fin{text-decoration:line-through;color:var(--soft)}.mo i.sum{background:none;color:var(--soft);text-align:center}.mo i u{display:none;text-decoration:none}
+.mo i{flex:none;font-style:normal;font-size:10.5px;line-height:15px;height:15px;margin:0 1px;padding:0 2px;border-radius:3px;white-space:nowrap;overflow:hidden;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.mo i.ev{background:color-mix(in srgb,var(--tick) 20%,transparent)}.mo i.fin{text-decoration:line-through;color:var(--soft)}.mo i.sum{background:none;color:var(--soft);text-align:center}.mo i u{display:none;text-decoration:none}.mo i svg{display:inline-block;width:10px;height:10px;stroke-width:2.8;vertical-align:-1px;margin-right:2px}.mo i.ev svg{color:var(--tick)}
 .day-list{padding:8px 8px 24px}.day-list h3{margin:6px 8px 4px;font-size:16px}.none-yet{margin:4px 8px;color:var(--soft);font-size:15px}
 .due{display:flex;align-items:flex-start;gap:8px;width:100%;padding:9px 8px;border-radius:10px;text-align:start;line-height:1.4}.due:hover{background:color-mix(in srgb,var(--tint) 22%,transparent)}
 .due>svg{margin-top:1px;color:var(--soft)}.due>span{flex:1;overflow-wrap:anywhere}.due time{font-weight:700;margin-right:.4em;white-space:nowrap}.due small{display:block;font-size:13px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -144,7 +144,7 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 @media(min-width:821px){
  #calNav{padding:6px 16px;gap:6px}#calTitle{font-size:21px;min-width:7em;text-align:center}.views button{width:52px}
  .two{display:grid;grid-template-columns:minmax(0,1fr) clamp(270px,28%,400px);height:100%}.two .day-list{border-left:1px solid var(--line);overflow-y:auto}.mo{padding:0 8px;align-content:start}
- .mo button{padding:4px 3px 0}.mo i{font-size:13px;line-height:20px;height:20px;padding:0 5px;text-overflow:ellipsis}.mo i u{display:inline;font-weight:700;margin-right:.3em}
+ .mo button{padding:4px 3px 0}.mo i{font-size:13px;line-height:20px;height:20px;padding:0 5px;text-overflow:ellipsis}.mo i svg{width:14px;height:14px;stroke-width:2.3;vertical-align:-2px;margin-right:4px}.mo i u{display:inline;font-weight:700;margin-right:.3em}
  .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-height:100%}.wk section{display:block;padding:4px 2px 16px;border-bottom:0;border-right:1px solid var(--line)}.wk h3{width:auto;padding:6px 0}.wk .none-yet{display:none}.wk .due{gap:5px;padding:7px 5px;font-size:15px}.wk .due svg{width:17px;height:17px;margin-top:2px}.wk .due time{display:block}
  .yr{padding:16px;gap:14px}.yr div{font-size:13px;line-height:22px}.yr b{height:28px}
 }
@@ -653,7 +653,8 @@ function dues(){ // 날짜 -> 항목들. 일정은 제 날짜, 할 일은 제 �
   return by;
 }
 const tone=d=>['sun','','','','','','sat'][dayOf(d).w],tally=L=>{const e=L.filter(x=>x.plan).length,t=L.length-e;return[e&&'일정 '+e,t&&'할 일 '+t].filter(Boolean).join(', ')};
-const dueRow=x=>h('button',{className:'due'+(x.done?' fin':''),onclick(){jump(x)}},svg(x.plan?x.done?'plan':'page':x.done?'check':'ring'),
+const dueIcon=x=>svg(x.plan?x.done?'plan':'page':x.done?'check':'ring'); // 일정은 달력, 할 일은 동그라미. 끝냈으면 체크가 들어간다
+const dueRow=x=>h('button',{className:'due'+(x.done?' fin':''),onclick(){jump(x)}},dueIcon(x),
   h('span',{},h('span',{},x.plan?h('time',{},clock(x.at)):null,x.text,...badge(x.rep)),h('small',{},x.memo)));
 function jump(x){ // 메모를 열고 그 줄을 보여 준다
   open(x.id);const e=body.children[x.i];if(!e)return;
@@ -682,7 +683,7 @@ function drawCal(){
     const grid=h('div',{className:'mo',style:'--rh:'+rh+'px'},...weekHead(),...Array.from({length:weeks*7},(_,i)=>plus(first,i)).map(d=>{
       const L=on(d),cut=L.length>fit?fit-1:L.length;
       return h('button',{'data-d':d,className:(d===now?'now':'')+(+d.slice(5,7)!==m?' off':''),'aria-pressed':String(d===date),'aria-label':dayOf(d).full+(L.length?', '+tally(L):''),onclick(){calAt.date=d;const back=document.activeElement===this;+d.slice(5,7)!==m?turnCal():drawCal();if(back)box.querySelector('[data-d="'+d+'"]')?.focus({preventScroll:true})}},
-        h('b',{className:tone(d)},String(+d.slice(8))),...L.slice(0,cut).map(x=>h('i',{className:(x.plan?'ev':'')+(x.done?' fin':'')},x.plan&&x.at!=='~'?h('u',{},x.at.slice(1)):null,x.text.slice(0,40))),L.length>cut?h('i',{className:'sum'},'+'+(L.length-cut)):null)}));
+        h('b',{className:tone(d)},String(+d.slice(8))),...L.slice(0,cut).map(x=>h('i',{className:(x.plan?'ev':'')+(x.done?' fin':'')},dueIcon(x),x.plan&&x.at!=='~'?h('u',{},x.at.slice(1)):null,x.text.slice(0,40))),L.length>cut?h('i',{className:'sum'},'+'+(L.length-cut)):null)}));
     const L=on(date);box.replaceChildren(h('div',{className:'two'},grid,h('div',{className:'day-list'},h('h3',{},dayOf(date).full.replace(/^\d+년 /,'')),...(L.length?L.map(dueRow):[h('p',{className:'none-yet'},'할 일과 일정이 없어요.')]))));
   }
   box.scrollTop=keep;
