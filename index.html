@@ -118,9 +118,11 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 .empty{text-align:center;padding:14vh 20px;color:var(--soft)}
 .empty strong{display:block;color:var(--ink);font-size:20px;margin-bottom:4px}
 
-/* 돌아가기 아이콘과 오른쪽 내용 사이의 세로 구분선. 위아래 끝이 옅어진다 */
+/* 돌아가기 아이콘과 오른쪽 내용, 앱 이름과 캘린더 아이콘 사이의 세로 구분선. 위아래 끝이 옅어진다 */
 #back,#calBack{position:relative;margin-right:10px}
-#back::after,#calBack::after{content:"";position:absolute;right:-5px;top:50%;width:1.5px;height:28px;margin-top:-14px;border-radius:1px;background:linear-gradient(transparent,currentColor 30% 70%,transparent);opacity:.45;pointer-events:none}
+#calBtn{position:relative;margin-left:14px}#calBtn::before{left:-5px}
+#back::after,#calBack::after{right:-5px}
+#back::after,#calBack::after,#calBtn::before{content:"";position:absolute;top:50%;width:1.5px;height:28px;margin-top:-14px;border-radius:1px;background:linear-gradient(transparent,currentColor 30% 70%,transparent);opacity:.45;pointer-events:none}
 
 /* 캘린더: 연, 월, 주 보기. 월 보기는 아래(넓은 화면은 오른쪽)에 고른 날의 목록이 붙는다. 칸 높이 --rh는 drawCal이 정한다 */
 #cal{height:100%;display:flex;flex-direction:column}#cal .bar h2{margin:0;font-size:18px}#calBack svg,#back svg{width:24px;height:24px;stroke-width:2.2}
@@ -344,10 +346,11 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
 #split:focus-visible::after,.sizing #split::after{background:var(--blue)}
 .sizing,.sizing *{cursor:col-resize!important;-webkit-user-select:none;user-select:none}
 .short{display:none}
+@container(max-width:245px){#side header{padding-left:16px}#side header .icon{width:37px}#side header #calBtn{margin-left:12px}}
 /* 폴더 칸이 좁을 때: 이름이 읽히도록 아이콘을 빼고, 메뉴는 고른 폴더에만 보인다 */
 @container(max-width:215px){
  #side footer .full{display:none}#side footer .short{display:inline}
- #side header{padding:8px 0 2px 8px}#side header .icon{width:31px}#side h1{font-size:15px}
+ #side header{padding:8px 0 2px 8px}#side header .icon{width:31px}#side header #calBtn{margin-left:4px}#calBtn::before{left:-1px!important}#side h1{font-size:15px}
  #tree{padding:6px 4px}
  .row{padding-left:calc(var(--d)*9px);font-size:15px}
  .row .name{gap:0}.row .name svg{display:none}
