@@ -130,6 +130,12 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 #calTitle{font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}#calToday{padding:0 8px;border-radius:8px;white-space:nowrap}
 .views{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.views button{width:40px;min-height:40px}.views [aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:700}
 #calPick{display:flex;align-items:center;gap:6px;margin-left:8px;padding:0 12px;border-radius:10px;background:var(--pad-on);color:var(--on-ink);white-space:nowrap}#calPick svg{width:16px;height:16px;transform:rotate(90deg)}#calPick[aria-expanded=true] svg{transform:rotate(-90deg)}
+/* 일정과 할 일을 켜고 끄는 단추. 끄면 흐려지고 빗금이 그어진다 */
+.kinds{display:flex;gap:6px}.kinds button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;padding:0 10px;border-radius:10px;background:var(--pad-on);color:var(--on-ink);white-space:nowrap}.kinds svg{stroke-width:2.1}
+.kinds [aria-pressed=false]{background:none;color:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 30%,transparent)}.kinds [aria-pressed=false]>*{opacity:.5}
+.kinds [aria-pressed=false] svg{-webkit-mask:var(--cut);mask:var(--cut);--cut:linear-gradient(45deg,#000 45%,transparent 45% 55%,#000 55%)}
+.kinds [aria-pressed=false]::after{content:"";position:absolute;left:9px;top:50%;width:25px;height:1.8px;margin-top:-1px;border-radius:1px;background:currentColor;transform:rotate(45deg);opacity:.6}
+@media(max-width:820px){.kinds span{display:none}#calPick{margin-left:0}}@media(max-width:390px){#cal .bar h2{display:none}}
 /* 표시할 메모 목록: 좁으면 달력 위에 펼치고, 넓으면 왼쪽에 둔다 */
 #calMain{flex:1;min-height:0;display:flex;flex-direction:column}
 #calMemos{flex:none;max-height:42%;overflow-y:auto;padding:4px 8px;border-bottom:1px solid var(--line)}
@@ -440,7 +446,7 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
   </main>
 </div>
 <section id="cal" hidden aria-label="캘린더">
-  <div class="bar"><button class="icon" id="calBack" aria-label="목록으로 돌아가기" title="목록으로 돌아가기"></button><h2>캘린더</h2><button id="calPick" aria-controls="calMemos"></button></div>
+  <div class="bar"><button class="icon" id="calBack" aria-label="목록으로 돌아가기" title="목록으로 돌아가기"></button><h2>캘린더</h2><button id="calPick" aria-controls="calMemos"></button><div class="kinds" role="group" aria-label="표시할 종류"><button data-k="plan"></button><button data-k="todo"></button></div></div>
   <div id="calNav"><button class="icon" id="calPrev"></button><strong id="calTitle" aria-live="polite"></strong><button class="icon" id="calNext"></button><button id="calToday">오늘</button><i></i><div class="views" role="group" aria-label="보기"><button data-v="year" aria-label="연 보기">연</button><button data-v="month" aria-label="월 보기">월</button><button data-v="week" aria-label="주 보기">주</button></div></div>
   <div id="calMain"><div id="calMemos" role="group" aria-label="캘린더에 표시할 메모"></div><div id="calBox"></div></div>
 </section>
@@ -663,7 +669,7 @@ function dues(){ // from: 날짜가 있는 항목이 든 메모들, by: 날짜 -
   const by=new Map(),from=new Set(),off=new Set(ui.calOff);
   for(const n of S.notes){let day='';parse(n.body).forEach((l,i)=>{
     if(isRule(l.t[0])){day=dateOf(l);return}if(l.k!==1&&l.k!==2||bare(l))return;
-    const own=dateOf(l)||'',plan=isPlan(l),date=plan||own>day?own:day,text=unlink(own?l.t.slice(1):l.t,linkName).trim();if(!date||!text)return;from.add(n);if(off.has(n.id))return;
+    const own=dateOf(l)||'',plan=isPlan(l),date=plan||own>day?own:day,text=unlink(own?l.t.slice(1):l.t,linkName).trim();if(!date||!text)return;from.add(n);if(off.has(n.id)||ui.calHide?.includes(plan?'plan':'todo'))return;
     if(!by.has(date))by.set(date,[]);by.get(date).push({id:n.id,i,plan,at:atOf(l),done:l.k===2,rep:repOf(l),text,memo:linkName(linkChar(n.id))})})}
   const rank=x=>x.plan?x.at:'~~'; // 종일 일정, 시간 순 일정, 할 일
   for(const L of by.values())L.sort((a,b)=>rank(a)<rank(b)?-1:rank(a)>rank(b)?1:0);
@@ -688,7 +694,8 @@ function jump(x){ // 메모를 열고 그 줄을 보여 준다. 편집 도구도
   body.scrollTop+=e.getBoundingClientRect().top-body.getBoundingClientRect().top-body.clientHeight/3;last={a:[x.i,base[x.i].t.length],b:[x.i,base[x.i].t.length]};marks();spotAt(x.i);stay();
 }
 function drawCal(){
-  const box=$('calBox'),{view,date}=calAt,[y,m]=date.split('-').map(Number),now=today(),{by,from}=dues(),on=d=>by.get(d)||[],wideCal=wide()>820,keep=box.scrollTop;drawMemos(from);
+  const box=$('calBox'),{view,date}=calAt,[y,m]=date.split('-').map(Number),now=today(),{by,from}=dues(),on=d=>by.get(d)||[],wideCal=wide()>820,keep=box.scrollTop,hid=ui.calHide||[];drawMemos(from);
+  for(const b of $('cal').querySelectorAll('.kinds button')){const on=!hid.includes(b.dataset.k),t=b.textContent;b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',t+' 표시');b.title=t+(on?' 숨기기':' 보기')}
   const sunday=d=>plus(d,-dayOf(d).w),weekHead=()=>[...WEEK].map((t,w)=>h('small',{className:['sun','','','','','','sat'][w]},t));
   for(const b of $('cal').querySelectorAll('.views button'))b.setAttribute('aria-pressed',String(b.dataset.v===view));
   const unit={year:'해',month:'달',week:'주'}[view];for(const[id,t]of[['calPrev','지난 '],['calNext','다음 ']]){$(id).setAttribute('aria-label',t+unit);$(id).title=t+unit}
@@ -710,7 +717,7 @@ function drawCal(){
       const L=on(d),cut=L.length>fit?fit-1:L.length;
       return h('button',{'data-d':d,className:(d===now?'now':'')+(+d.slice(5,7)!==m?' off':''),'aria-pressed':String(d===date),'aria-label':dayOf(d).full+(L.length?', '+tally(L):''),onclick(){calAt.date=d;const back=document.activeElement===this;+d.slice(5,7)!==m?turnCal():drawCal();if(back)box.querySelector('[data-d="'+d+'"]')?.focus({preventScroll:true})}},
         h('b',{className:tone(d)},String(+d.slice(8))),...L.slice(0,cut).map(x=>h('i',{className:(x.plan?'ev':'')+(x.done?' fin':'')},dueIcon(x),x.plan&&x.at!=='~'?h('u',{},x.at.slice(1)):null,x.text.slice(0,40))),L.length>cut?h('i',{className:'sum'},'+'+(L.length-cut)):null)}));
-    const L=on(date);box.replaceChildren(h('div',{className:'two'},grid,h('div',{className:'day-list'},h('h3',{},dayOf(date).full.replace(/^\d+년 /,'')),...(L.length?L.map(dueRow):[h('p',{className:'none-yet'},'할 일과 일정이 없어요.')]))));
+    const L=on(date);box.replaceChildren(h('div',{className:'two'},grid,h('div',{className:'day-list'},h('h3',{},dayOf(date).full.replace(/^\d+년 /,'')),...(L.length?L.map(dueRow):[h('p',{className:'none-yet'},hid.length>1?'위의 일정이나 할 일 아이콘을 켜면 내용이 보여요.':hid[0]==='plan'?'할 일이 없어요.':hid[0]==='todo'?'일정이 없어요.':'할 일과 일정이 없어요.')]))));
   }
   box.scrollTop=keep;
 }
@@ -1663,7 +1670,7 @@ function merge(text){
 }
 
 /* ---------- 연결 ---------- */
-$('addFolder').append(svg('addf'));$('calBtn').append(svg('cal'));$('calBtn').onclick=()=>openCal();$('calBack').append(svg('list'));$('calBack').onclick=closeCal;$('calPick').onclick=()=>{ui.calList=$('calMemos').hidden;drawCal();saveUi()};$('calPrev').append(svg('left'));$('calNext').append(svg('chev'));$('calPrev').onclick=()=>stepCal(-1);$('calNext').onclick=()=>stepCal(1);
+$('addFolder').append(svg('addf'));$('calBtn').append(svg('cal'));$('calBtn').onclick=()=>openCal();$('calBack').append(svg('list'));$('calBack').onclick=closeCal;for(const b of $('cal').querySelectorAll('.kinds button')){const k=b.dataset.k;b.append(svg(k==='plan'?'page':'ring'),h('span',{},k==='plan'?'일정':'할 일'));b.onclick=()=>{const o=ui.calHide||[];ui.calHide=o.includes(k)?o.filter(x=>x!==k):[...o,k];drawCal();saveUi()}}$('calPick').onclick=()=>{ui.calList=$('calMemos').hidden;drawCal();saveUi()};$('calPrev').append(svg('left'));$('calNext').append(svg('chev'));$('calPrev').onclick=()=>stepCal(-1);$('calNext').onclick=()=>stepCal(1);
 $('calToday').onclick=()=>{calAt.date=today();turnCal()};for(const b of $('cal').querySelectorAll('.views button'))b.onclick=()=>{calAt.view=b.dataset.v;turnCal()};
 $('backup').append(svg('disk'),h('span',{className:'full'},'백업과 가져오기'),h('span',{className:'short'},'백업'));$('settings').append(svg('gear'),'설정');$('settings').onclick=settings;$('panes').append(svg('panes'));$('menu').append(svg('menu'));$('findIcon').append(svg('find'));
 ;backTo();$('del').append(svg('trash'));
