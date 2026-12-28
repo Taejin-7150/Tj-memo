@@ -220,7 +220,6 @@ dialog .more{display:flex;align-items:center;gap:8px;width:100%;padding:0 10px;m
 /* 이월: 편집 도구 자리에 고르는 줄이 나오고, 본문은 고르기용 사본으로 바뀐다 */
 #carryBar{flex:none;display:grid;gap:4px;padding:6px max(16px,calc((100% - var(--sheet))/2 + 52px));border-block:1px solid var(--line);font-size:15px}
 #carryBar p{margin:0;padding:4px 0}#carryBar>div{display:flex;gap:6px;align-items:center}#carryBar button{border-radius:10px;padding:0 10px;white-space:nowrap}
-#carryBar .to button{flex:1;border:1px solid var(--line)}#carryBar .to button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:700}
 #carryBar .run i{flex:1}#carryAll{display:flex;align-items:center;gap:8px;padding-left:2px!important}#carryBar button:disabled{opacity:.4;cursor:default}
 #carryBody{cursor:default}
 .cr{display:grid;grid-template-columns:32px minmax(0,1fr);-webkit-user-select:none;user-select:none}.cr .ln{pointer-events:none}
@@ -360,7 +359,7 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
 .pc #del{order:1}.pc #state{order:2;margin-left:4px}
 .pc .sheet{padding-right:12px}.pc #body{padding-right:12px}
 .pc #fmt i{flex:0 0 1px;height:22px;margin:0 8px;background:var(--line)}
-.pc #carryBar .run i{flex:0 0 16px}.pc #carryBar .to button{flex:0 0 auto}
+.pc #carryBar .run i{flex:0 0 16px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -387,7 +386,7 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
   <div class="bar"><button class="back" id="back"></button><select id="folderOf" aria-label="폴더"></select><span id="state" role="status"></span><button class="icon" id="del" aria-label="메모 삭제" title="메모 삭제"></button></div>
   <button id="return" hidden></button>
   <div class="sheet head"><input id="title" placeholder="제목" aria-label="제목" autocomplete="off" maxlength="200"><p id="when"></p></div>
-  <div id="fmt" role="toolbar" aria-label="편집 도구"><button id="check" aria-label="할 일" aria-pressed="false" title="할 일 목록 (완료 표시: Ctrl+Enter)"></button><button id="desc" aria-label="설명" aria-pressed="false" title="설명 줄"></button><button id="link" aria-label="메모 링크" title="다른 메모 링크"></button><button id="date" aria-label="오늘 날짜" title="오늘 날짜 넣기"></button><button id="rule" aria-label="구분선" title="날짜 구분선 넣기"></button><button id="carry" aria-label="할 일 넘기기(이월)" title="할 일을 마지막 날짜 구분선 아래로 넘기기(이월)"></button><button id="repeat" aria-label="할 일 반복" aria-pressed="false" title="할 일 반복 설정"></button><button id="out" aria-label="내어쓰기" title="내어쓰기 (Shift+Tab)"></button><button id="in" aria-label="들여쓰기" title="들여쓰기 (Tab)"></button><button id="color" aria-label="글자색" title="글자색" aria-expanded="false"><u>가</u></button><button id="mark" aria-label="형광펜" title="형광펜" aria-expanded="false"><u>가</u></button><i></i><button id="sizes" aria-label="글자 크기" title="글자 크기" aria-expanded="false" aria-controls="sizeBox"></button><span id="sizeBox"><button id="smaller" aria-label="글자 작게" title="글자 작게">가−</button><output id="size" aria-label="글자 크기">9</output><button id="bigger" aria-label="글자 크게" title="글자 크게">가+</button></span></div>
+  <div id="fmt" role="toolbar" aria-label="편집 도구"><button id="check" aria-label="할 일" aria-pressed="false" title="할 일 목록 (완료 표시: Ctrl+Enter)"></button><button id="desc" aria-label="설명" aria-pressed="false" title="설명 줄"></button><button id="link" aria-label="메모 링크" title="다른 메모 링크"></button><button id="date" aria-label="오늘 날짜" title="오늘 날짜 넣기"></button><button id="rule" aria-label="구분선" title="날짜 구분선 넣기"></button><button id="carry" aria-label="할 일 넘기기(이월)" title="할 일을 바로 다음 날짜로 넘기기(이월)"></button><button id="repeat" aria-label="할 일 반복" aria-pressed="false" title="할 일 반복 설정"></button><button id="out" aria-label="내어쓰기" title="내어쓰기 (Shift+Tab)"></button><button id="in" aria-label="들여쓰기" title="들여쓰기 (Tab)"></button><button id="color" aria-label="글자색" title="글자색" aria-expanded="false"><u>가</u></button><button id="mark" aria-label="형광펜" title="형광펜" aria-expanded="false"><u>가</u></button><i></i><button id="sizes" aria-label="글자 크기" title="글자 크기" aria-expanded="false" aria-controls="sizeBox"></button><span id="sizeBox"><button id="smaller" aria-label="글자 작게" title="글자 작게">가−</button><output id="size" aria-label="글자 크기">9</output><button id="bigger" aria-label="글자 크게" title="글자 크게">가+</button></span></div>
   <div id="carryBar" role="group" aria-label="넘길 할 일 고르기" hidden></div>
   <div id="pal" role="toolbar" hidden></div>
   <div class="sheet page"><div id="body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="내용"></div><div id="carryBody" hidden></div><div id="grab" title="끌어서 줄 옮기기 (Alt+위/아래)" hidden></div></div>
@@ -930,50 +929,53 @@ function putRule(){ // 쓰던 줄 바로 아래에 선을 긋고 그다음 줄�
   change((L,s)=>{let i=s.b[0];const empty=bare(L[i]);if(!empty)i++;const r={t:dateChar(today(),'line'),s:NONE,k:0,d:0};L.splice(i,empty?1:0,r);
     if(!L[i+1])L.push({t:'',s:'',k:0,d:0});return[i+1,0]});
 }
-/* 이월: 네모로 고른 할 일을 마지막 날짜 구분선 바로 아래로 옮긴다. 끝낸 할 일은 고를 수 없고, 고른 할 일에 딸린 줄은 끝낸 것까지 함께 가며 순서는 그대로다 */
-let carry=null; // {L 줄 목록, to 마지막 구분선 줄 번호(-1 없음), fresh 오늘 구분선을 맨 아래에 새로 만들지, picked 고른 줄 번호}
+/* 이월: 네모로 고른 할 일을 저마다 지금 들어 있는 날짜의 바로 다음 날짜 구분선 아래로 옮긴다. 끝낸 할 일은 고를 수 없고, 고른 할 일에 딸린 줄은 끝낸 것까지 함께 가며 순서는 그대로다 */
+let carry=null; // {L 줄 목록, aim 줄마다 넘길 곳(nextDay, 고를 수 없으면 null), picked 고른 줄 번호}
 const isOpen=l=>l.k===1&&!bare(l),tailOf=(L,i)=>{let e=i+1;while(L[e]?.k&&L[e].d>L[i].d)e++;return e}; // 딸린 줄까지의 끝
 function endCarry(){endHaul(false);if(!carry)return;carry=null;$('carryBar').hidden=$('carryBody').hidden=true;$('fmt').hidden=body.hidden=false;palette()}
+// q번 구분선(-1은 첫 구분선 위)의 다음 날짜: {day, at 구분선 줄 번호}. 마땅한 구분선이 없으면 at은 -1이고, 다음 날(이미 지났으면 오늘) 구분선을 새로 만든다. 더 먼 날의 반복 차례만 든 구분선은 건너뛴다
+function nextDay(L,R,q){
+  const now=today(),from=q<0?'':dateOf(L[q]),t=q<0?now:plus(from,1),day=t>now?t:now,fit=i=>dateOf(L[i])===day||!onlyTurns(L,i);
+  const C=q<0?R.slice(0,1).filter(fit):R.filter(i=>dateOf(L[i])>from&&fit(i)),near=C.map(i=>dateOf(L[i])).sort()[0],S=C.filter(i=>dateOf(L[i])===near);
+  return C.length?{day:near,at:S.find(i=>i>q)??S[0]}:{day,at:-1};
+}
 function startCarry(){
-  endHaul(false);grab.hidden=true;body.blur();settle();const L=model(),any=e=>L.some((l,i)=>i<e&&isOpen(l)),R=L.map((l,i)=>i).filter(i=>isRule(L[i].t)),mine=R.findLastIndex(i=>!onlyTurns(L,i));
-  // 넘길 곳은 마지막 구분선. 반복의 다음 차례만 든 앞날의 구분선은 건너뛰되, 그 앞에 넘길 것이 없으면 가장 가까운 것을 쓴다
-  const to=!R.length?-1:mine<0?R[0]:!any(R[mine])&&R[mine+1]!==undefined&&any(R[mine+1])?R[mine+1]:R[mine],old=to>=0&&links.get(L[to].t).date<today();
-  const later=new Set(R.filter(i=>i>to&&onlyTurns(L,i)).flatMap(i=>L.map((l,j)=>j).slice(i,nextRule(L,i)))),rest=L.some((l,i)=>isOpen(l)&&!later.has(i));
-  const above=to>=0&&any(to),fresh=!above&&(to<0||old)&&rest;
-  if(!above&&!fresh)return toast(any(L.length)?'마지막 날짜 구분선 위에 끝내지 않은 할 일이 없어요':'넘길 할 일이 없어요. 끝내지 않은 할 일만 넘길 수 있어요');
+  endHaul(false);grab.hidden=true;body.blur();settle();const L=model(),R=L.map((l,i)=>i).filter(i=>isRule(L[i].t));
+  const aim=L.map(()=>null);for(const q of[-1,...R]){if(q>=0&&onlyTurns(L,q))continue;const to=nextDay(L,R,q);for(let i=q+1,e=nextRule(L,q);i<e;i++)if(isOpen(L[i]))aim[i]=to} // 반복의 다음 차례만 든 앞날의 구분선에서는 고르지 않는다
+  if(!aim.some(Boolean))return toast('넘길 할 일이 없어요. 끝내지 않은 할 일만 넘길 수 있어요');
   const top=[...body.children].findIndex(e=>e.getBoundingClientRect().bottom>body.getBoundingClientRect().top+4);
-  pal=null;palette();carry={L,to,fresh,above,old,picked:new Set(),later};
+  pal=null;palette();carry={L,aim,picked:new Set()};
   const box=$('carryBody');box.style.fontSize=body.style.fontSize;
   box.replaceChildren(...[...body.children].map((e,i)=>{const c=e.cloneNode(true);for(const x of c.querySelectorAll('[contenteditable]'))x.removeAttribute('contenteditable');
     return h('div',{className:'cr',onclick(){pickCarry(i)},onkeydown(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();pickCarry(i)}}},h('span',{}),c)}));
   $('fmt').hidden=body.hidden=true;$('carryBar').hidden=box.hidden=false;drawCarry();
   box.scrollTop=0;if(top>0)box.scrollTop=box.children[top].getBoundingClientRect().top-box.getBoundingClientRect().top;
 }
-const canCarry=i=>isOpen(carry.L[i])&&(i<carry.to||carry.fresh&&!carry.later.has(i));
+const canCarry=i=>!!carry.aim[i];
 const heldBy=i=>[...carry.picked].some(p=>p<i&&i<tailOf(carry.L,p)); // 고른 할 일에 딸린 줄은 함께 간다
 function pickCarry(i){if(!canCarry(i)||heldBy(i))return;const P=carry.picked;if(P.has(i))P.delete(i);else{for(let j=i+1;j<tailOf(carry.L,i);j++)P.delete(j);P.add(i)}drawCarry()}
 function drawCarry(){
-  const{L,to,fresh,above,old,picked}=carry;for(const i of[...picked])if(!canCarry(i))picked.delete(i);
+  const{L,aim,picked}=carry;
   [...$('carryBody').children].forEach((e,i)=>{const can=canCarry(i),held=heldBy(i);
     if(can||held){const todo=isOpen(L[i]);e.setAttribute('role',todo?'checkbox':'presentation');e.setAttribute('aria-checked',String(held||picked.has(i)));todo?e.setAttribute('aria-label',unlink(L[i].t,linkName)):0;e.setAttribute('aria-disabled',String(held));e.tabIndex=todo&&!held?0:-1;e.firstChild.className=todo?'sq':''}
     else{for(const a of['role','aria-checked','aria-label','aria-disabled','tabindex'])e.removeAttribute(a);e.firstChild.className=''}});
-  const name=to<0?'':links.get(L[to].t).date,label=name&&dayOf(name).md+' '+dayOf(name).day,open=L.map((l,i)=>i).filter(canCarry),full=open.length>0&&open.every(i=>picked.has(i)||heldBy(i));
-  const count=L.filter((l,i)=>isOpen(l)&&(picked.has(i)||heldBy(i))).length,way=(t,f,ok=true)=>{const b=btn(t,()=>{carry.fresh=f;drawCarry()});b.disabled=!ok;b.setAttribute('aria-pressed',String(fresh===f));return b};
+  const open=L.map((l,i)=>i).filter(canCarry),full=open.length>0&&open.every(i=>picked.has(i)||heldBy(i));
+  const count=L.filter((l,i)=>isOpen(l)&&(picked.has(i)||heldBy(i))).length,days=[...new Map([...picked].sort((a,b)=>a-b).map(i=>[aim[i].day,aim[i]])).values()].map(({day,at})=>dayOf(day).md+' '+dayOf(day).day+(at<0?' (새 구분선)':''));
   const run=btn(count?count+'개 넘기기':'넘기기',doCarry,'main');run.disabled=!count;
   const all=btn('모두 선택',()=>{picked.clear();if(!full)for(const i of open)if(!heldBy(i))picked.add(i);drawCarry()});all.id='carryAll';all.disabled=!open.length;all.setAttribute('aria-pressed',String(full));all.prepend(h('span',{className:'sq'+(full?' on':'')}));
-  $('carryBar').replaceChildren(old?h('div',{className:'to',role:'group','aria-label':'넘길 곳'},way(label+' 구분선으로',false,above),way('오늘 구분선 만들기',true)):h('p',{},to<0?'날짜 구분선이 없어서 맨 아래에 오늘 구분선을 만들고 넘겨요.':label+' 구분선 아래로 넘길 할 일을 고르세요.'),
+  $('carryBar').replaceChildren(h('p',{},days.length?'넘길 날짜: '+days.slice(0,3).join(', ')+(days.length>3?' 외 '+(days.length-3)+'곳':''):'할 일을 고르면 바로 다음 날짜로 넘겨요.'),
     h('div',{className:'run'},all,h('i'),btn('취소',endCarry),run));
 }
 function doCarry(){
-  const{picked,to,fresh}=carry,roots=[...picked].sort((a,b)=>a-b);let count=0,line,name;endCarry();
+  const{picked,aim}=carry,roots=[...picked].sort((a,b)=>a-b),days=new Set(roots.map(i=>aim[i].day));let count=0,line;endCarry();
   change(L=>{
-    const goes=new Set(),out=[];
-    for(const i of roots){const d=L[i].d;for(let j=i,e=tailOf(L,i);j<e;j++){goes.add(L[j]);out.push(L[j]);if(isOpen(L[j]))count++}for(const l of out.slice(-(tailOf(L,i)-i)))l.d-=d}
-    let r=L[to];
-    if(fresh){r={t:dateChar(today(),'line'),s:NONE,k:0,d:0};const z=L.at(-1),p=ruleSpot(L,today());if(p<L.length)L.splice(p,0,r);else if(z.t||z.k)L.push(r,{t:'',s:'',k:0,d:0});else L.splice(L.length-1,0,r)}
-    const rest=L.filter(l=>!goes.has(l));rest.splice(rest.indexOf(r)+1,0,...out);L.splice(0,L.length,...rest);line=L.indexOf(r);name=dayOf(links.get(r.t).date);return null});
+    const goes=new Set(),lands=new Map(),made=new Map(); // lands: 구분선 줄 -> 그 아래로 갈 줄들
+    for(const i of roots){const{day,at}=aim[i],d=L[i].d,set=L.slice(i,tailOf(L,i));let r=L[at]||made.get(day);if(!r)made.set(day,r={t:dateChar(day,'line'),s:NONE,k:0,d:0});
+      for(const l of set){goes.add(l);l.d-=d;if(isOpen(l))count++}lands.set(r,[...lands.get(r)||[],...set])}
+    for(const[day,r]of made){const z=L.at(-1),p=ruleSpot(L,day);if(p<L.length)L.splice(p,0,r);else if(z.t||z.k)L.push(r,{t:'',s:'',k:0,d:0});else L.splice(L.length-1,0,r)}
+    const rest=L.filter(l=>!goes.has(l)).flatMap(l=>lands.has(l)?[l,...lands.get(l)]:[l]);L.splice(0,L.length,...rest);line=L.findIndex(l=>lands.has(l));return null});
   last=null;const e=body.children[line];if(e)body.scrollTop+=e.getBoundingClientRect().top-body.getBoundingClientRect().top-8;
-  const mark=at,id=cur;toast('할 일 '+count+'개를 '+name.md+' '+name.day+' 구분선 아래로 넘겼어요',()=>{if(cur===id&&at===mark&&hist[at].body===snap().body)travel(-1);else toast('그 뒤에 고친 내용이 있어 되돌리지 않았어요')});
+  const mark=at,id=cur;const name=dayOf([...days][0]);toast('할 일 '+count+'개를 '+(days.size>1?'저마다 다음 날짜로 넘겼어요':name.md+' '+name.day+' 구분선 아래로 넘겼어요'),()=>{if(cur===id&&at===mark&&hist[at].body===snap().body)travel(-1);else toast('그 뒤에 고친 내용이 있어 되돌리지 않았어요')});
 }
 /* ---------- 줄 옮기기 ---------- */
 // 딸린 줄은 함께 간다. 할 일과 설명은 놓은 자리에 맞게 들여쓰기를 고치고, 일반 글과 구분선은 묶음을 가르지 않는 자리에만 놓인다
