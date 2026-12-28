@@ -118,6 +118,10 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 .empty{text-align:center;padding:14vh 20px;color:var(--soft)}
 .empty strong{display:block;color:var(--ink);font-size:20px;margin-bottom:4px}
 
+/* 돌아가기 아이콘과 오른쪽 내용 사이의 세로 구분선. 위아래 끝이 옅어진다 */
+#back,#calBack{position:relative;margin-right:10px}
+#back::after,#calBack::after{content:"";position:absolute;right:-5px;top:50%;width:1.5px;height:28px;margin-top:-14px;border-radius:1px;background:linear-gradient(transparent,currentColor 30% 70%,transparent);opacity:.45;pointer-events:none}
+
 /* 캘린더: 연, 월, 주 보기. 월 보기는 아래(넓은 화면은 오른쪽)에 고른 날의 목록이 붙는다. 칸 높이 --rh는 drawCal이 정한다 */
 #cal{height:100%;display:flex;flex-direction:column}#cal .bar h2{margin:0;font-size:18px}#calBack svg,#back svg{width:24px;height:24px;stroke-width:2.2}
 #calNav{display:flex;align-items:center;gap:2px;padding:4px 8px;border-bottom:1px solid var(--line)}#calNav i{flex:1}#calNav .icon{width:40px}
