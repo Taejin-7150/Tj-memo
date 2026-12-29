@@ -792,7 +792,7 @@ function point(e,o){ // 줄 안의 칸 번호 -> 화면 위치
 const lateBy=date=>{const t=x=>{const[y,m,d]=x.split('-');return Date.UTC(y,m-1,d)};return Math.max(0,Math.round((t(today())-t(date))/864e5))}; // 오늘까지 지난 일수
 const lamp=n=>n?[h('i',{className:'late'+(n===1?' one':''),role:'img','aria-label':n+'일 지연',title:n+'일 지연'},String(n))]:[];
 function relamp(){for(const e of body.querySelectorAll('.lk.par')){const n=lateBy(links.get(e.dataset.l).date),old=e.querySelector('.late');if((old?.textContent||'')===(n?String(n):''))continue;old?.remove();e.prepend(...lamp(n))}}
-{let day=today();const turn=()=>{if(cur&&base&&!document.hidden&&!composing&&!carry&&!haul)render(base=model());if(composing||today()===day)return;day=today();relamp();if(calOn&&!cur)drawCal()};setInterval(turn,30000);addEventListener('focus',turn);document.addEventListener('visibilitychange',turn)} // 켜 둔 채 날짜가 바뀌면 다시 센다
+{let day=today();const turn=()=>{if(cur&&base&&!document.hidden&&!composing&&!carry&&!haul)render(base=model());if(composing||today()===day)return;day=today();relamp();if(cur&&base&&!carry&&!haul&&!body.contains(document.activeElement)){opened.clear();closed.clear();render(base);lead()}if(calOn&&!cur)drawCal()};setInterval(turn,30000);addEventListener('focus',turn);document.addEventListener('visibilitychange',turn)} // 켜 둔 채 날짜가 바뀌면 다시 센다
 const badge=r=>r?[h('i',{className:'rep '+r[0],role:'img','aria-label':repName(r)+' 반복',title:repName(r)+' 반복 (눌러서 바꾸기)'},svg('repeat'),{d:'일',w:'주',m:'월'}[r[0]])]:[];
 const makeChip=c=>{const{date,rule,todo,rep,at}=links.get(c);
   if(date){const x=dayOf(date),name=[x.md,h('b',{className:['sun','','','','','','sat'][x.w]},x.day)];
@@ -1386,9 +1386,10 @@ function open(id,hops=[],swap=false){
   $('home').hidden=$('cal').hidden=true;$('edit').hidden=false;lead();stay();
   if(location.hash!=='#note-'+id)swap?location.replace('#note-'+id):location.hash='note-'+id;
 }
-function lead(){ // 오늘보다 앞선 접힌 구분선 중 맨 아래 것을 화면 맨 위에 맞춘다. 아래 글이 짧으면 모자란 만큼 빈 자리를 둔다
+function lead(){ // 접힌 날짜는 위로 넘겨 두고, 열린 구분선 중 맨 위의 것(대개 오늘이나 덜 끝난 지난 날짜)을 화면 맨 위에 맞춘다. 내용이 없는 지난 구분선은 세지 않고, 열린 것이 없으면 맨 아래 접힌 것에 맞춘다. 아래 글이 짧으면 모자란 만큼 빈 자리를 둔다
   body.style.paddingBottom='';body.scrollTop=0;
-  const i=Math.max(-1,...[...folds(base)].filter(([i,f])=>!shown1(f)&&dateOf(base[i])<today()).map(([i])=>i)),e=body.children[i];if(!e)return;
+  const F=folds(base),shut=i=>F.has(i)&&!shown1(F.get(i)),R=base.flatMap((l,i)=>isRule(l.t[0])?[i]:[]),has=i=>base.slice(i+1,nextRule(base,i)).some(l=>!bare(l)&&l.t.trim());
+  const on=R.find(i=>!shut(i)&&(dateOf(base[i])>=today()||has(i))),i=on??R.at(-1),e=body.children[i];if(!e||!R.some(q=>q<=i&&shut(q)))return; // 넘겨 둘 접힌 날짜가 없으면 처음부터
   const top=body.getBoundingClientRect().top,y=Math.floor(e.getBoundingClientRect().top-top),need=Math.ceil(y+body.clientHeight-(body.lastElementChild.getBoundingClientRect().bottom-top));
   if(need>parseFloat(getComputedStyle(body).paddingBottom))body.style.paddingBottom=need+'px';body.scrollTop=y;
 }
