@@ -205,6 +205,10 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 .done{color:var(--soft);text-decoration:line-through}
 .done::before{border-color:var(--tick);background:var(--tick)}
 .done::after{content:"";position:absolute;left:calc(var(--in) + 3px + max(18px,1.1em)*.36);top:calc((var(--lh) - max(18px,1.1em))/2 + max(18px,1.1em)*.2);width:calc(max(18px,1.1em)*.28);height:calc(max(18px,1.1em)*.5);border:solid var(--on-tick);border-width:0 2px 2px 0;transform:rotate(42deg);pointer-events:none}
+/* 끝난 날짜 접기 */
+.ln.tuck{height:0;min-height:0;overflow:hidden;visibility:hidden}
+.sum{display:inline-flex;align-items:center;gap:4px;height:var(--lh);padding:0 4px;color:var(--soft);white-space:nowrap}.sum svg{width:1.4em;height:1.4em;stroke-width:2.4;transform:rotate(90deg)}.sum[aria-expanded=true] svg{transform:rotate(-90deg)}
+.rule::after{order:1}.shut .rule u{opacity:.75}
 /* 캘린더에서 골라 연 줄 */
 .ln.here{background-color:light-dark(#ffe79a,#5a4814);border-radius:6px}
 /* 일정: 동그라미 대신 달력 모양. 끝내면 속이 찬 달력에 체크가 파인다 */
@@ -690,7 +694,7 @@ const dueIcon=x=>svg(x.plan?x.done?'plan':'page':x.done?'check':'ring'); // 일�
 const dueRow=x=>h('button',{className:'due'+(x.done?' fin':''),onclick(){jump(x)}},dueIcon(x),
   h('span',{},h('span',{},x.plan?h('time',{},clock(x.at)):null,x.text,...badge(x.rep)),h('small',{},x.memo)));
 function jump(x){ // 메모를 열고 그 줄을 보여 준다. 편집 도구도 그 줄에 쓰인다
-  open(x.id);const e=body.children[x.i];if(!e)return;
+  open(x.id);unfold(x.i);const e=body.children[x.i];if(!e)return;
   body.scrollTop+=e.getBoundingClientRect().top-body.getBoundingClientRect().top-body.clientHeight/3;last={a:[x.i,base[x.i].t.length],b:[x.i,base[x.i].t.length]};marks();spotAt(x.i);stay();
 }
 function drawCal(){
@@ -788,7 +792,7 @@ function point(e,o){ // 줄 안의 칸 번호 -> 화면 위치
 const lateBy=date=>{const t=x=>{const[y,m,d]=x.split('-');return Date.UTC(y,m-1,d)};return Math.max(0,Math.round((t(today())-t(date))/864e5))}; // 오늘까지 지난 일수
 const lamp=n=>n?[h('i',{className:'late'+(n===1?' one':''),role:'img','aria-label':n+'일 지연',title:n+'일 지연'},String(n))]:[];
 function relamp(){for(const e of body.querySelectorAll('.lk.par')){const n=lateBy(links.get(e.dataset.l).date),old=e.querySelector('.late');if((old?.textContent||'')===(n?String(n):''))continue;old?.remove();e.prepend(...lamp(n))}}
-{let day=today();const turn=()=>{if(composing||today()===day)return;day=today();relamp();if(calOn&&!cur)drawCal()};setInterval(turn,30000);addEventListener('focus',turn);document.addEventListener('visibilitychange',turn)} // 켜 둔 채 날짜가 바뀌면 다시 센다
+{let day=today();const turn=()=>{if(cur&&base&&!document.hidden&&!composing&&!carry&&!haul)render(base=model());if(composing||today()===day)return;day=today();relamp();if(calOn&&!cur)drawCal()};setInterval(turn,30000);addEventListener('focus',turn);document.addEventListener('visibilitychange',turn)} // 켜 둔 채 날짜가 바뀌면 다시 센다
 const badge=r=>r?[h('i',{className:'rep '+r[0],role:'img','aria-label':repName(r)+' 반복',title:repName(r)+' 반복 (눌러서 바꾸기)'},svg('repeat'),{d:'일',w:'주',m:'월'}[r[0]])]:[];
 const makeChip=c=>{const{date,rule,todo,rep,at}=links.get(c);
   if(date){const x=dayOf(date),name=[x.md,h('b',{className:['sun','','','','','','sat'][x.w]},x.day)];
@@ -815,8 +819,34 @@ function guides(L){ // 줄마다 연결선 모양을 정한다. 아래에서부�
     out[i]=c+(l.d&&!more[l.d]?' end':'');more.length=Math.min(more.length,l.d+1);more[l.d]=true}
   return out;
 }
+/* 끝난 날짜 접기: 구분선 아래의 할 일이 모두 완료되고 일정이 모두 지났으면(또는 완료했으면) 접고, 구분선에 개수를 적는다.
+   줄은 화면에서 높이만 없애므로 글과 줄 번호는 그대로다. opened는 이 메모를 연 동안 펼쳐 둘 날짜로, 커서가 들어간 날짜도 넣어 쓰는 중에 접히지 않게 한다 */
+const opened=new Set();
+const ruleKey=(L,i)=>dateOf(L[i])+'#'+L.slice(0,i).filter(l=>isRule(l.t[0])&&dateOf(l)===dateOf(L[i])).length,ruleOf=(L,i)=>L.findLastIndex((l,j)=>j<i&&isRule(l.t[0]));
+function folds(L){ // 다 끝난 구분선 줄 번호 -> {key, end 묶음의 끝, todo, plan 개수}
+  const out=new Map(),t=new Date(),now=today()+'~'+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+  const past=l=>atOf(l)==='~'?dateOf(l)<today():dateOf(l)+atOf(l)<=now;
+  for(let i=0;i<L.length;i++){if(!isRule(L[i].t[0]))continue;
+    let todo=0,plan=0,left=false,j=i+1;for(;j<L.length&&!isRule(L[j].t[0]);j++){const l=L[j];if(l.k!==1&&l.k!==2||bare(l))continue;isPlan(l)?plan++:todo++;if(l.k===1&&!(isPlan(l)&&past(l)))left=true}
+    if(!left&&todo+plan)out.set(i,{key:ruleKey(L,i),end:j,todo,plan})}
+  return out;
+}
+function sums(F){ // 구분선에 개수와 접기 단추를 단다
+  for(const old of body.querySelectorAll('.sum'))if(!F.has(slotOf(old.closest('.ln'))))old.remove();
+  for(const[i,f]of F){const chip=body.children[i]?.querySelector('.rule');if(!chip)continue;
+    const text=[f.todo&&'할 일 '+f.todo+'개',f.plan&&'일정 '+f.plan+'개'].filter(Boolean).join(', ');let e=chip.querySelector('.sum');
+    if(e?.textContent!==text){e?.remove();e=h('span',{className:'sum',role:'button'},text,svg('chev'));chip.append(e)}
+    const on=opened.has(f.key);e.setAttribute('aria-expanded',String(on));e.title=on?'끝난 날짜 접기':'펼쳐 보기'}
+}
+function unfold(i){const L=base,q=ruleOf(L,i);if(q<0)return;opened.add(ruleKey(L,q));if(body.children[i]?.classList.contains('tuck'))render(L)}
+function shutDay(i){ // i번 구분선 아래를 접는다. 커서가 그 안에 있으면 구분선으로 물린다
+  const L=base,f=folds(L).get(i);if(!f)return;const p=sel()||last;
+  if(p&&p.b[0]>i&&p.a[0]<f.end){if(document.activeElement===body)body.blur();if(sel())getSelection().removeAllRanges();last={a:[i,1],b:[i,1]}}
+  opened.delete(f.key);render(L);marks();
+}
 function render(L){ // 바뀐 줄만 새로 만들고, 바뀐 것이 있으면 true
-  const G=guides(L),look=i=>cls(L[i])+G[i]+(i===spotted?' here':'');
+  const G=guides(L),F=folds(L),tuck=new Set();for(const[i,f]of F)if(!opened.has(f.key))for(let j=i+1;j<f.end;j++)tuck.add(j);
+  const look=i=>cls(L[i])+G[i]+(i===spotted?' here':'')+(tuck.has(i)?' tuck':'')+(F.has(i)&&!opened.has(F.get(i).key)?' shut':'');
   let hit=false;const old=[...body.childNodes];
   const fit=(e,i)=>{if(messy(e))return false;const o=lines(e)[0],l=L[i];
     if(o.t!==l.t||!composing&&!fresh(e)||o.s!==l.s&&!composing)return false; // 조합 중인 글자는 건드리면 입력이 끊긴다
@@ -827,7 +857,7 @@ function render(L){ // 바뀐 줄만 새로 만들고, 바뀐 것이 있으면 t
   const ref=old[old.length-z]||null;
   for(const e of old.slice(a,old.length-z)){e.remove();hit=true}
   for(let i=a;i<L.length-z;i++){body.insertBefore(h('div',{className:look(i)},...pieces(L[i])),ref);hit=true}
-  hint();live(L);return hit;
+  sums(F);hint();live(L);return hit;
 }
 function live(L){ // 조합이 끝나지 않은 글자는 화면 요소를 바꾸지 않고 색만 덧입힌다
   if(!window.Highlight||!CSS.highlights)return;CSS.highlights.clear();
@@ -1130,7 +1160,7 @@ function startCarry(){
   pal=null;palette();carry={L,aim,picked:new Set()};
   const box=$('carryBody');box.style.fontSize=body.style.fontSize;
   box.replaceChildren(...[...body.children].map((e,i)=>{const c=e.cloneNode(true);for(const x of c.querySelectorAll('[contenteditable]'))x.removeAttribute('contenteditable');
-    return h('div',{className:'cr',onclick(){pickCarry(i)},onkeydown(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();pickCarry(i)}}},h('span',{}),c)}));
+    return h('div',{className:'cr',hidden:tucked(i),onclick(){pickCarry(i)},onkeydown(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();pickCarry(i)}}},h('span',{}),c)}));
   $('fmt').hidden=body.hidden=true;$('carryBar').hidden=box.hidden=false;drawCarry();
   box.scrollTop=0;if(top>0)box.scrollTop=box.children[top].getBoundingClientRect().top-box.getBoundingClientRect().top;
 }
@@ -1166,8 +1196,10 @@ let haul=null,row=null,caretRow=null; // haul: 끄는 중인 줄 {L, from, to, .
 const grab=$('grab');
 function block(L,i,s){ // i번 줄과 함께 옮길 범위 [처음, 끝 다음]. 여러 줄을 선택했으면 선택한 줄 전부
   let a=i,z=i;if(s&&s.a[0]!==s.b[0]&&i>=s.a[0]&&i<=s.b[0])[a,z]=[s.a[0],s.b[0]];
-  let to=a+1;for(let j=a;j<=z;j++)to=Math.max(to,L[j].k?tailOf(L,j):j+1);return[a,to];
+  let to=a+1;for(let j=a;j<=z;j++)to=Math.max(to,L[j].k?tailOf(L,j):body.children[j]?.classList.contains('shut')?nextRule(L,j):j+1);return[a,to]; // 접힌 구분선은 그 아래 줄까지
 }
+const tucked=j=>!!body.children[j]?.classList.contains('tuck'); // 접혀서 보이지 않는 줄
+const blocked=(L,from,j)=>tucked(j)||!!body.children[from]?.classList.contains('shut')&&j<L.length&&!isRule(L[j].t[0]); // 접힌 날짜는 다른 날짜의 줄을 가르지 않게 구분선 앞이나 맨 끝에만 놓는다
 function landing(L,from,to,j){ // j번 줄 앞에 놓을 때의 단계. 놓을 수 없으면 null
   if(j>=from&&j<=to)return null;
   const B=L.slice(from,to),up=L[j-1],down=L[j],root=B.find(l=>l.k);
@@ -1194,12 +1226,12 @@ function moveLines(from,to,j){
 }
 function nudge(dir){ // Alt+위/아래: 단계가 그대로인 가장 가까운 자리로, 없으면 바로 다음 자리로
   const s=sel();if(!s)return;const L=model(),[from,to]=block(L,s.a[0],s),B=L.slice(from,to),root=B.find(l=>l.k);let near=null;
-  for(let j=dir<0?from-1:to+1;j>=0&&j<=L.length;j+=dir){const d=landing(L,from,to,j);if(d===null)continue;near??=j;if(!root||d===root.d){near=j;break}}
+  for(let j=dir<0?from-1:to+1;j>=0&&j<=L.length;j+=dir){const d=blocked(L,from,j)?null:landing(L,from,to,j);if(d===null)continue;near??=j;if(!root||d===root.d){near=j;break}}
   if(near!==null)moveLines(from,to,near);
 }
 function rowAt(y){const K=body.children;let a=0,z=K.length;while(a<z){const m=a+z>>1;K[m].getBoundingClientRect().bottom>y?z=m:a=m+1}return a<K.length?a:null}
 function seatGrab(){
-  if(haul)return;const e=row===null||body.hidden||body.children.length<2?null:body.children[row];if(!e){grab.hidden=true;return}
+  if(haul)return;const e=row===null||body.hidden||tucked(row)||body.children.length<2?null:body.children[row];if(!e){grab.hidden=true;return}
   const v=body.getBoundingClientRect(),q=e.getBoundingClientRect(),y=q.top+Math.min(q.height,parseFloat(getComputedStyle(body).lineHeight))/2;
   grab.hidden=y<v.top+4||y>v.bottom-4;if(grab.hidden)return;
   const o=body.parentNode.getBoundingClientRect();grab.style.transform='translate('+Math.round(v.left-o.left+(document.documentElement.classList.contains('pc')?-60:body.clientWidth-34))+'px,'+Math.round(y-o.top-20)+'px)';
@@ -1227,8 +1259,8 @@ function seekLine(){
   d.ghost.style.transform='translate('+Math.max(4,Math.min(d.x+12,innerWidth-d.ghost.offsetWidth-(d.touch?48:4)))+'px,'+(d.y-(d.touch?56:-10))+'px)';
   const a=Math.max(b.top,edge(d.from)),z=Math.min(b.bottom,edge(d.to));
   Object.assign(d.veil.style,{left:b.left+'px',width:body.clientWidth+'px',top:a+'px',height:Math.max(0,z-a)+'px'});
-  const y=Math.max(b.top,Math.min(d.y,b.bottom));let i=rowAt(y)??K.length;if(i<K.length){const q=K[i].getBoundingClientRect();if(y>q.top+q.height/2)i++}
-  let to=null;if(i<d.from||i>d.to)for(let n=0;n<=K.length&&to===null;n++)for(const j of[i-n,i+n])if(j>=0&&j<=K.length&&landing(d.L,d.from,d.to,j)!==null&&(to===null||Math.abs(edge(j)-y)<Math.abs(edge(to)-y)))to=j;
+  const y=Math.max(b.top,Math.min(d.y,b.bottom));let i=rowAt(y)??K.length;if(i<K.length){const q=K[i].getBoundingClientRect();if(y>q.top+q.height/2)i++}while(tucked(i))i++;
+  let to=null;if(i<d.from||i>d.to)for(let n=0;n<=K.length&&to===null;n++)for(const j of[i-n,i+n])if(j>=0&&j<=K.length&&!blocked(d.L,d.from,j)&&landing(d.L,d.from,d.to,j)!==null&&(to===null||Math.abs(edge(j)-y)<Math.abs(edge(to)-y)))to=j;
   d.next=to;d.line.hidden=to===null;if(to===null)return;
   const deep=d.L[d.from].k?landing(d.L,d.from,d.to,to):0,left=deep*Math.max(24,parseFloat(getComputedStyle(body).fontSize)*1.7);
   Object.assign(d.line.style,{left:b.left+left+'px',width:body.clientWidth-left+'px',top:Math.max(b.top,Math.min(edge(to),b.bottom-3))-1.5+'px'});
@@ -1273,16 +1305,17 @@ const toggleDesc=()=>{hold();change((L,s)=>{
   if(s.a+''===s.b+''&&!bare(l)&&(l.k===1||l.k===2)){L.splice(i+1,0,{t:'',s:'',k:3,d:Math.min(l.d+1,DEEP)});return[i+1,0]}
   const R=L.slice(i,s.b[0]+1),aim=R.filter(l=>l.t||R.length===1),on=aim.some(l=>l.k!==3);
   for(const l of aim){l.k=on?3:0;if(!on)l.d=0}return[s.a,s.b]})};
-const tick=i=>{const f=document.activeElement===body;let day=null,gone=false,left=false;
+const tick=i=>{const f=document.activeElement===body;let it=null,day=null,gone=false,left=false;
   change(L=>{const s=f&&sel(),l=L[i],ends=s&&[s.a,s.b].map(([a,o])=>[L[a],o,a]);
-    if(l?.k===1||l?.k===2){l.k=3-l.k;
+    if(l?.k===1||l?.k===2){l.k=3-l.k;if(l.k===2)it=l;
       if(l.k===2)day=nextTurn(L,i);
       else if(repOf(l)){const j=twin(L,i),e=j<0?0:tailOf(L,j);if(j>=0&&!L.slice(j,e).some(x=>x.k===2)){const q=L.findLastIndex((x,n)=>n<j&&isRule(x.t)),day=dateOf(L[j]);giveBack(L,i,L.splice(j,e-j));if(q>=0&&dateOf(L[q])===day&&L.slice(q+1,nextRule(L,q)).every(x=>!x.t&&!x.k))L.splice(q,1);gone=true}else if(L.some(x=>x!==l&&x.k===1&&repOf(x)&&said(x)===said(l))){l.t=dateChar(dateOf(l),'todo','','',atOf(l))+l.t.slice(1);left=true}}} // 완료를 취소하면 만들어 둔 다음 차례를 거둔다. 진행했거나 반복을 바꾼 차례가 남아 있으면 두 번 이어지지 않게 이 줄만 반복에서 뺀다. 직접 지워서 없으면 이 줄의 반복을 그대로 둔다
     return s?keep(L,ends):null});
+  if(it){const q=ruleOf(base,base.indexOf(it));if(q>=0)shutDay(q)}
   if(day){const x=dayOf(day),mark=at,id=cur;toast('다음 차례를 '+x.md+' '+x.day+' 구분선 아래에 넣었어요',()=>{if(cur===id&&at===mark&&hist[at].body===snap().body)travel(-1);else toast('그 뒤에 고친 내용이 있어 되돌리지 않았어요')})}
   else if(gone)toast('완료를 취소해서 다음 차례를 지웠어요');
   else if(left)toast('반복은 이미 만들어 둔 다음 차례에서 이어져요')};
-function marks(){const s=sel();if(s)last=s;if(s&&s.b[0]!==caretRow)row=caretRow=s.b[0];seatGrab();const e=body.childNodes[(s||last)?.a[0]];const k=e?kind(e):0;const ev=(k===1||k===2)&&!!links.get(e.querySelector('.lk.par')?.dataset.l)?.at;$('check').setAttribute('aria-pressed',String((k===1||k===2)&&!ev));$('plan').setAttribute('aria-pressed',String(ev));$('desc').setAttribute('aria-pressed',String(k===3));{const c=e?.querySelector?.('.lk.par');$('repeat').setAttribute('aria-pressed',String(k===1&&!!links.get(c?.dataset.l)?.rep));off('repeat',k!==1)}
+function marks(){const s=sel();if(s)last=s;if(s&&s.b[0]!==caretRow)row=caretRow=s.b[0];seatGrab();if(s&&document.activeElement===body&&s.a+''===s.b+''&&base&&base.length===body.childNodes.length)unfold(s.b[0]);const e=body.childNodes[(s||last)?.a[0]];const k=e?kind(e):0;const ev=(k===1||k===2)&&!!links.get(e.querySelector('.lk.par')?.dataset.l)?.at;$('check').setAttribute('aria-pressed',String((k===1||k===2)&&!ev));$('plan').setAttribute('aria-pressed',String(ev));$('desc').setAttribute('aria-pressed',String(k===3));{const c=e?.querySelector?.('.lk.par');$('repeat').setAttribute('aria-pressed',String(k===1&&!!links.get(c?.dataset.l)?.rep));off('repeat',k!==1)}
   for(const[id,d]of[['in',1],['out',-1]])off(id,!(s||last)||!shift(model(),s||last,d));
   palette()}
 function showSize(n){const v=n.size||BASE;body.style.fontSize='calc('+v+'pt*var(--mag,1))';$('size').textContent=v;$('sizes').replaceChildren('가',h('small',{},String(v)));off('smaller',v===SIZES[0]);off('bigger',v===SIZES.at(-1))}
@@ -1328,6 +1361,8 @@ body.addEventListener('dragstart',e=>e.preventDefault());body.addEventListener('
 const circle=e=>{const l=e.target.closest?.('.todo:not(.desc)');if(!l)return null;const x=e.clientX-l.getBoundingClientRect().left,r=parseFloat(getComputedStyle(l).paddingLeft);return x<r-2&&x>r-Math.max(38,parseFloat(getComputedStyle(l).fontSize)*2+6)?l:null};
 body.addEventListener('mousedown',e=>{if(circle(e)||e.target.closest?.('.lk'))e.preventDefault()}); // 체크할 때 커서와 키보드를 건드리지 않는다
 body.addEventListener('click',e=>{const k=e.target.closest?.('.lk'),n=e.target.closest?.('.ln');if(n)aimRow([...body.childNodes].indexOf(n));
+  if(k&&e.target.closest('.sum')){const i=slotOf(n);if(n.classList.contains('shut')){opened.add(ruleKey(base,i));render(base)}else shutDay(i);return}
+  if(e.target===body&&body.lastElementChild?.classList.contains('tuck')){const i=base.length-1;unfold(i);return place([i,base[i].t.length])} // 접힌 날짜 아래의 빈 곳을 누르면 펼치고 이어 쓴다
   if(k&&links.get(k.dataset.l).rule&&!e.target.closest('u'))return; // 구분선의 선을 누르면 손잡이만 나오고, 날짜를 누르면 달력이 열린다
   if(k&&e.target.closest('.rep')){const i=[...body.childNodes].indexOf(n);if(kind(n)===1)return askRepeat([i])}
   if(k&&links.get(k.dataset.l).date)return changeDate(k);if(k)return follow(links.get(k.dataset.l).id);const l=circle(e);if(l)tick([...body.childNodes].indexOf(l))});
@@ -1346,7 +1381,7 @@ function fill(n){$('title').value=n.title;if(shown!==n.id||!base||encode(base)!=
 function open(id,hops=[],swap=false){
   const n=note(id);if(!n)return close();
   if(cur&&cur!==id)leave();
-  endCarry();trail=hops;crumb();cur=id;spotted=-1;shown=last=pal=pen[0]=pen[1]=row=caretRow=null;fill(n);state('저장됨');body.scrollTop=0;
+  endCarry();trail=hops;crumb();cur=id;spotted=-1;opened.clear();shown=last=pal=pen[0]=pen[1]=row=caretRow=null;fill(n);state('저장됨');body.scrollTop=0;
   $('home').hidden=$('cal').hidden=true;$('edit').hidden=false;stay();
   if(location.hash!=='#note-'+id)swap?location.replace('#note-'+id):location.hash='note-'+id;
 }
@@ -1759,7 +1794,7 @@ const was=ui.at&&Date.now()-ui.at.time<12e4?ui.at:null;
 paintLook();layout();draw();if(was?.cal&&location.hash!=='#calendar'){calOn=true;calAt=ui.cal?.date?{...ui.cal}:{view:'month',date:today()};backTo()}route();
 if(!cur&&was&&note(was.note))open(was.note);
 if(was&&cur===was.note&&Array.isArray(was.trail)){trail=was.trail;crumb();stay()}
-if(was&&cur===was.note&&was.spot>=0&&body.children[was.spot]){spotAt(was.spot);body.children[was.spot].scrollIntoView({block:'center'});stay()}
+if(was&&cur===was.note&&was.spot>=0&&body.children[was.spot]){unfold(was.spot);spotAt(was.spot);body.children[was.spot].scrollIntoView({block:'center'});stay()}
 if(!$('warn').textContent)save();
 navigator.storage?.persist?.().catch(()=>{});
 window.claude?.hot?.snapshot?.(()=>{flush();return{note:cur}});
