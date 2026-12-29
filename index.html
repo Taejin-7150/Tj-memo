@@ -1803,7 +1803,16 @@ window.claude?.hot?.ready?.(d=>{if(d?.note&&note(d.note)&&!cur)open(d.note)});
 }
 </script>
 <script>
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});
+if('serviceWorker'in navigator){
+  const sw=navigator.serviceWorker,app=window.memoApp;let old=!!sw.controller,due=false,used=false,reg=null;
+  const swapIn=()=>{if(!due||used||document.hidden||app.busy()||app.dlg.open||app.ui.at?.note&&app.busy(app.ui.at.note))return;due=false;app.flush();try{sessionStorage.setItem('simple-memo.new','1')}catch{}location.reload()};
+  const back=()=>{if(document.hidden)return;used=false;swapIn();reg?.update().catch(()=>{})};
+  for(const t of['pointerdown','keydown','wheel','touchmove'])addEventListener(t,()=>{used=true},{capture:true,passive:true});
+  sw.addEventListener('controllerchange',()=>{if(old){due=true;swapIn()}old=true}); // 처음 설치할 때는 바꿀 것이 없다
+  document.addEventListener('visibilitychange',back);
+  sw.register('sw.js',{updateViaCache:'none'}).then(r=>{reg=r}).catch(()=>{});
+  try{if(sessionStorage.getItem('simple-memo.new')){sessionStorage.removeItem('simple-memo.new');app.toast('새 버전으로 바뀌었어요')}}catch{}
+}
 </script>
 <script type="module" src="sync.js"></script>
 </body>
