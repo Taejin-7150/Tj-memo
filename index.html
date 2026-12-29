@@ -821,14 +821,15 @@ function guides(L){ // 줄마다 연결선 모양을 정한다. 아래에서부�
 }
 /* 끝난 날짜 접기: 구분선 아래의 할 일이 모두 완료되고 일정이 모두 지났으면(또는 완료했으면) 접고, 구분선에 개수를 적는다.
    줄은 화면에서 높이만 없애므로 글과 줄 번호는 그대로다. opened는 이 메모를 연 동안 펼쳐 둘 날짜로, 커서가 들어간 날짜도 넣어 쓰는 중에 접히지 않게 한다 */
-const opened=new Set();
+const opened=new Set(),closed=new Set(); // closed: 저절로는 접지 않는 오늘 날짜를 직접 접은 것
+const shown1=f=>opened.has(f.key)||f.now&&!closed.has(f.key);
 const ruleKey=(L,i)=>dateOf(L[i])+'#'+L.slice(0,i).filter(l=>isRule(l.t[0])&&dateOf(l)===dateOf(L[i])).length,ruleOf=(L,i)=>L.findLastIndex((l,j)=>j<i&&isRule(l.t[0]));
 function folds(L){ // 다 끝난 구분선 줄 번호 -> {key, end 묶음의 끝, todo, plan 개수}
   const out=new Map(),t=new Date(),now=today()+'~'+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
   const past=l=>atOf(l)==='~'?dateOf(l)<today():dateOf(l)+atOf(l)<=now;
   for(let i=0;i<L.length;i++){if(!isRule(L[i].t[0]))continue;
     let todo=0,plan=0,left=false,j=i+1;for(;j<L.length&&!isRule(L[j].t[0]);j++){const l=L[j];if(l.k!==1&&l.k!==2||bare(l))continue;isPlan(l)?plan++:todo++;if(l.k===1&&!(isPlan(l)&&past(l)))left=true}
-    if(!left&&todo+plan)out.set(i,{key:ruleKey(L,i),end:j,todo,plan})}
+    if(!left&&todo+plan)out.set(i,{key:ruleKey(L,i),now:dateOf(L[i])===today(),end:j,todo,plan})}
   return out;
 }
 function sums(F){ // 구분선에 개수와 접기 단추를 단다
@@ -836,17 +837,17 @@ function sums(F){ // 구분선에 개수와 접기 단추를 단다
   for(const[i,f]of F){const chip=body.children[i]?.querySelector('.rule');if(!chip)continue;
     const text=[f.todo&&'할 일 '+f.todo+'개',f.plan&&'일정 '+f.plan+'개'].filter(Boolean).join(', ');let e=chip.querySelector('.sum');
     if(e?.textContent!==text){e?.remove();e=h('span',{className:'sum',role:'button'},text,svg('chev'));chip.append(e)}
-    const on=opened.has(f.key);e.setAttribute('aria-expanded',String(on));e.title=on?'끝난 날짜 접기':'펼쳐 보기'}
+    const on=shown1(f);e.setAttribute('aria-expanded',String(on));e.title=on?'끝난 날짜 접기':'펼쳐 보기'}
 }
 function unfold(i){const L=base,q=ruleOf(L,i);if(q<0)return;opened.add(ruleKey(L,q));if(body.children[i]?.classList.contains('tuck'))render(L)}
 function shutDay(i){ // i번 구분선 아래를 접는다. 커서가 그 안에 있으면 구분선으로 물린다
   const L=base,f=folds(L).get(i);if(!f)return;const p=sel()||last;
   if(p&&p.b[0]>i&&p.a[0]<f.end){if(document.activeElement===body)body.blur();if(sel())getSelection().removeAllRanges();last={a:[i,1],b:[i,1]}}
-  opened.delete(f.key);render(L);marks();
+  opened.delete(f.key);closed.add(f.key);render(L);marks();
 }
 function render(L){ // 바뀐 줄만 새로 만들고, 바뀐 것이 있으면 true
-  const G=guides(L),F=folds(L),tuck=new Set();for(const[i,f]of F)if(!opened.has(f.key))for(let j=i+1;j<f.end;j++)tuck.add(j);
-  const look=i=>cls(L[i])+G[i]+(i===spotted?' here':'')+(tuck.has(i)?' tuck':'')+(F.has(i)&&!opened.has(F.get(i).key)?' shut':'');
+  const G=guides(L),F=folds(L),tuck=new Set();for(const[i,f]of F)if(!shown1(f))for(let j=i+1;j<f.end;j++)tuck.add(j);
+  const look=i=>cls(L[i])+G[i]+(i===spotted?' here':'')+(tuck.has(i)?' tuck':'')+(F.has(i)&&!shown1(F.get(i))?' shut':'');
   let hit=false;const old=[...body.childNodes];
   const fit=(e,i)=>{if(messy(e))return false;const o=lines(e)[0],l=L[i];
     if(o.t!==l.t||!composing&&!fresh(e)||o.s!==l.s&&!composing)return false; // 조합 중인 글자는 건드리면 입력이 끊긴다
@@ -1311,7 +1312,7 @@ const tick=i=>{const f=document.activeElement===body;let it=null,day=null,gone=f
       if(l.k===2)day=nextTurn(L,i);
       else if(repOf(l)){const j=twin(L,i),e=j<0?0:tailOf(L,j);if(j>=0&&!L.slice(j,e).some(x=>x.k===2)){const q=L.findLastIndex((x,n)=>n<j&&isRule(x.t)),day=dateOf(L[j]);giveBack(L,i,L.splice(j,e-j));if(q>=0&&dateOf(L[q])===day&&L.slice(q+1,nextRule(L,q)).every(x=>!x.t&&!x.k))L.splice(q,1);gone=true}else if(L.some(x=>x!==l&&x.k===1&&repOf(x)&&said(x)===said(l))){l.t=dateChar(dateOf(l),'todo','','',atOf(l))+l.t.slice(1);left=true}}} // 완료를 취소하면 만들어 둔 다음 차례를 거둔다. 진행했거나 반복을 바꾼 차례가 남아 있으면 두 번 이어지지 않게 이 줄만 반복에서 뺀다. 직접 지워서 없으면 이 줄의 반복을 그대로 둔다
     return s?keep(L,ends):null});
-  if(it){const q=ruleOf(base,base.indexOf(it));if(q>=0)shutDay(q)}
+  if(it){const q=ruleOf(base,base.indexOf(it));if(q>=0&&dateOf(base[q])!==today())shutDay(q)}
   if(day){const x=dayOf(day),mark=at,id=cur;toast('다음 차례를 '+x.md+' '+x.day+' 구분선 아래에 넣었어요',()=>{if(cur===id&&at===mark&&hist[at].body===snap().body)travel(-1);else toast('그 뒤에 고친 내용이 있어 되돌리지 않았어요')})}
   else if(gone)toast('완료를 취소해서 다음 차례를 지웠어요');
   else if(left)toast('반복은 이미 만들어 둔 다음 차례에서 이어져요')};
@@ -1381,7 +1382,7 @@ function fill(n){$('title').value=n.title;if(shown!==n.id||!base||encode(base)!=
 function open(id,hops=[],swap=false){
   const n=note(id);if(!n)return close();
   if(cur&&cur!==id)leave();
-  endCarry();trail=hops;crumb();cur=id;spotted=-1;opened.clear();shown=last=pal=pen[0]=pen[1]=row=caretRow=null;fill(n);state('저장됨');body.scrollTop=0;
+  endCarry();trail=hops;crumb();cur=id;spotted=-1;opened.clear();closed.clear();shown=last=pal=pen[0]=pen[1]=row=caretRow=null;fill(n);state('저장됨');body.scrollTop=0;
   $('home').hidden=$('cal').hidden=true;$('edit').hidden=false;stay();
   if(location.hash!=='#note-'+id)swap?location.replace('#note-'+id):location.hash='note-'+id;
 }
