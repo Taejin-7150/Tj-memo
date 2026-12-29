@@ -1382,9 +1382,15 @@ function fill(n){$('title').value=n.title;if(shown!==n.id||!base||encode(base)!=
 function open(id,hops=[],swap=false){
   const n=note(id);if(!n)return close();
   if(cur&&cur!==id)leave();
-  endCarry();trail=hops;crumb();cur=id;spotted=-1;opened.clear();closed.clear();shown=last=pal=pen[0]=pen[1]=row=caretRow=null;fill(n);state('저장됨');body.scrollTop=0;
-  $('home').hidden=$('cal').hidden=true;$('edit').hidden=false;stay();
+  endCarry();trail=hops;crumb();cur=id;spotted=-1;opened.clear();closed.clear();shown=last=pal=pen[0]=pen[1]=row=caretRow=null;fill(n);state('저장됨');
+  $('home').hidden=$('cal').hidden=true;$('edit').hidden=false;lead();stay();
   if(location.hash!=='#note-'+id)swap?location.replace('#note-'+id):location.hash='note-'+id;
+}
+function lead(){ // 오늘보다 앞선 접힌 구분선 중 맨 아래 것을 화면 맨 위에 맞춘다. 아래 글이 짧으면 모자란 만큼 빈 자리를 둔다
+  body.style.paddingBottom='';body.scrollTop=0;
+  const i=Math.max(-1,...[...folds(base)].filter(([i,f])=>!shown1(f)&&dateOf(base[i])<today()).map(([i])=>i)),e=body.children[i];if(!e)return;
+  const top=body.getBoundingClientRect().top,y=Math.floor(e.getBoundingClientRect().top-top),need=Math.ceil(y+body.clientHeight-(body.lastElementChild.getBoundingClientRect().bottom-top));
+  if(need>parseFloat(getComputedStyle(body).paddingBottom))body.style.paddingBottom=need+'px';body.scrollTop=y;
 }
 function leave(){ // 아무것도 안 쓴 새 메모는 남기지 않는다
   const n=note(cur);cur=null;stay();
