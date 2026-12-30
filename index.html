@@ -285,7 +285,7 @@ dialog .more{display:flex;align-items:center;gap:8px;width:100%;padding:0 10px;m
 /* 이월: 편집 도구 자리에 고르는 줄이 나오고, 본문은 고르기용 사본으로 바뀐다 */
 #carryBar{flex:none;display:grid;gap:4px;padding:6px max(16px,calc((100% - var(--sheet))/2 + 52px));border-block:1px solid var(--line);font-size:15px}
 #carryBar p{margin:0;padding:4px 0}#carryBar>div{display:flex;gap:6px;align-items:center}#carryBar button{border-radius:10px;padding:0 10px;white-space:nowrap}
-#carryBar .run i{flex:1}#carryAll{display:flex;align-items:center;gap:8px;padding-left:2px!important}#carryBar button:disabled{opacity:.4;cursor:default}
+#carryBar .where{margin:0;justify-content:flex-start}#carryBar .where button{flex:0 1 auto;display:flex;align-items:center;gap:6px;padding:0 12px}#carryBar .run i{flex:1}#carryAll{display:flex;align-items:center;gap:8px;padding-left:2px!important}#carryBar button:disabled{opacity:.4;cursor:default}
 #carryBody{cursor:default}
 .cr{display:grid;grid-template-columns:32px minmax(0,1fr);-webkit-user-select:none;user-select:none}.cr .ln{pointer-events:none}
 .cr:not([role]){opacity:.5}.cr[role]{cursor:pointer;border-radius:8px}.cr[aria-checked=true]{background:color-mix(in srgb,var(--tint) 30%,transparent)}
@@ -1012,7 +1012,7 @@ function calendar(head,date,pick,remove,more,plan){ // plan: {at, save(date, at)
   let[y,m]=date.split('-').map(Number);m--;
   const title=h('strong',{'aria-live':'polite'}),grid=h('div',{className:'cal'}),go=d=>{const t=new Date(y,m+d,1);y=t.getFullYear();m=t.getMonth();draw()},now=today();
   const step=(name,d,...icons)=>{const b=btn('',()=>go(d),'icon');b.setAttribute('aria-label',name);b.title=name;b.append(...icons);return b};
-  const choose=d=>{if(plan){date=d;draw();grid.querySelector('[aria-pressed=true]').focus();return}dlg.close();if(d!==date||more?.wide)pick(d)};
+  const choose=d=>{if(plan){date=d;draw();grid.querySelector('[aria-pressed=true]').focus();return}dlg.close();if(d!==date||more?.wide||!remove)pick(d)};
   function draw(){
     title.textContent=y+'년 '+(m+1)+'월';const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),tone=w=>w?w===6?'sat':'':'sun';
     grid.replaceChildren(...[...'일월화수목금토'].map((t,w)=>h('small',{className:tone(w)},t)),...Array.from({length:first},()=>h('span')),
@@ -1023,7 +1023,7 @@ function calendar(head,date,pick,remove,more,plan){ // plan: {at, save(date, at)
   const flip=x=>{x.style.transform='scaleX(-1)';return x};
   show(h('h2',{},head),h('div',{className:'cal-top'},step('지난해',-12,svg('far')),step('지난달',-1,svg('left')),title,step('다음 달',1,flip(svg('left'))),step('다음 해',12,flip(svg('far')))),grid,
     plan?h('div',{className:'end'},...(plan.drop?[btn('일정 해제',()=>{dlg.close();plan.drop()},'danger')]:[]),h('span',{style:'flex:1'}),cancel(),btn('저장',()=>{const at=clockRow.read();dlg.close();plan.save(date,at)},'main'))
-      :h('div',{className:'end'},btn('지우기',()=>{dlg.close();remove()},'danger'),h('span',{style:'flex:1'}),btn('오늘',()=>choose(now)),cancel()));
+      :h('div',{className:'end'},...(remove?[btn('지우기',()=>{dlg.close();remove()},'danger')]:[]),h('span',{style:'flex:1'}),btn('오늘',()=>choose(now)),cancel()));
   const clockRow=plan&&timeRow(plan.at);if(plan)grid.after(clockRow);if(more)grid.after(more);
   grid.querySelector('[aria-pressed=true]').focus();
 }
@@ -1163,7 +1163,7 @@ function putRule(){ // 쓰던 줄 바로 아래에 선을 긋고 그다음 줄�
   change((L,s)=>{let i=s.b[0];const empty=bare(L[i]);if(!empty)i++;const r={t:dateChar(today(),'line'),s:NONE,k:0,d:0};L.splice(i,empty?1:0,r);
     if(!L[i+1])L.push({t:'',s:'',k:0,d:0});return[i+1,0]});
 }
-/* 이월: 네모로 고른 할 일을 저마다 지금 들어 있는 날짜의 바로 다음 날짜 구분선 아래로 옮긴다. 끝낸 할 일은 고를 수 없고, 고른 할 일에 딸린 줄은 끝낸 것까지 함께 가며 순서는 그대로다 */
+/* 이월: 네모로 고른 할 일을 저마다 지금 들어 있는 날짜의 바로 다음 날짜나, 달력에서 고른 날짜(carry.day)의 구분선 아래로 옮긴다. 그 날짜의 구분선이 없으면 새로 만든다. 끝낸 할 일은 고를 수 없고, 고른 할 일에 딸린 줄은 끝낸 것까지 함께 가며 순서는 그대로다 */
 let carry=null; // {L 줄 목록, aim 줄마다 넘길 곳(nextDay, 고를 수 없으면 null), picked 고른 줄 번호}
 const isOpen=l=>l.k===1&&!bare(l),tailOf=(L,i)=>{let e=i+1;while(L[e]?.k&&L[e].d>L[i].d)e++;return e}; // 딸린 줄까지의 끝
 function endCarry(){endHaul(false);if(!carry)return;carry=null;$('carryBar').hidden=$('carryBody').hidden=true;$('fmt').hidden=body.hidden=false;palette()}
@@ -1178,13 +1178,18 @@ function startCarry(){
   const aim=L.map(()=>null);for(const q of[-1,...R]){if(q>=0&&onlyTurns(L,q))continue;const to=nextDay(L,R,q);for(let i=q+1,e=nextRule(L,q);i<e;i++)if(isOpen(L[i]))aim[i]=to} // 반복의 다음 차례만 든 앞날의 구분선에서는 고르지 않는다
   if(!aim.some(Boolean))return toast('넘길 할 일이 없어요. 끝내지 않은 할 일만 넘길 수 있어요');
   const top=[...body.children].findIndex(e=>e.getBoundingClientRect().bottom>body.getBoundingClientRect().top+4);
-  pal=null;palette();carry={L,aim,picked:new Set()};
+  pal=null;palette();carry={L,aim,next:aim,day:'',picked:new Set()};
   const box=$('carryBody');box.style.fontSize=body.style.fontSize;
   box.replaceChildren(...[...body.children].map((e,i)=>{const c=e.cloneNode(true);for(const x of c.querySelectorAll('[contenteditable]'))x.removeAttribute('contenteditable');
     return h('div',{className:'cr',hidden:tucked(i),onclick(){pickCarry(i)},onkeydown(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();pickCarry(i)}}},h('span',{}),c)}));
   $('fmt').hidden=body.hidden=true;$('carryBar').hidden=box.hidden=false;drawCarry();
   box.scrollTop=0;if(top>0)box.scrollTop=box.children[top].getBoundingClientRect().top-box.getBoundingClientRect().top;
 }
+function carryTo(day){ // 넘길 날짜를 정한다. ''이면 저마다 다음 날짜. 이미 그 날짜에 있는 할 일은 고를 수 없다
+  const{L,next,picked}=carry,home=i=>{const q=ruleOf(L,i);return q<0?'':dateOf(L[q])},to=day&&{day,at:L.findIndex(l=>isRule(l.t)&&dateOf(l)===day)};
+  carry.day=day;carry.aim=day?next.map((x,i)=>x&&home(i)!==day?to:null):next;for(const i of[...picked])if(!canCarry(i))picked.delete(i);drawCarry();
+}
+const pickDay=()=>calendar('어느 날짜로 넘길까요?',carry.day||plus(today(),1),d=>carry&&carryTo(d));
 const canCarry=i=>!!carry.aim[i];
 const heldBy=i=>[...carry.picked].some(p=>p<i&&i<tailOf(carry.L,p)); // 고른 할 일에 딸린 줄은 함께 간다
 function pickCarry(i){if(!canCarry(i)||heldBy(i))return;const P=carry.picked;if(P.has(i))P.delete(i);else{for(let j=i+1;j<tailOf(carry.L,i);j++)P.delete(j);P.add(i)}drawCarry()}
@@ -1197,7 +1202,8 @@ function drawCarry(){
   const count=L.filter((l,i)=>isOpen(l)&&(picked.has(i)||heldBy(i))).length,days=[...new Map([...picked].sort((a,b)=>a-b).map(i=>[aim[i].day,aim[i]])).values()].map(({day,at})=>dayOf(day).md+' '+dayOf(day).day+(at<0?' (새 구분선)':''));
   const run=btn(count?count+'개 넘기기':'넘기기',doCarry,'main');run.disabled=!count;
   const all=btn('모두 선택',()=>{picked.clear();if(!full)for(const i of open)if(!heldBy(i))picked.add(i);drawCarry()});all.id='carryAll';all.disabled=!open.length;all.setAttribute('aria-pressed',String(full));all.prepend(h('span',{className:'sq'+(full?' on':'')}));
-  $('carryBar').replaceChildren(h('p',{},days.length?'넘길 날짜: '+days.slice(0,3).join(', ')+(days.length>3?' 외 '+(days.length-3)+'곳':''):'할 일을 고르면 바로 다음 날짜로 넘겨요.'),
+  const day=carry.day,short=d=>dayOf(d).md+' '+dayOf(d).day,way=(t,on,f)=>{const b=btn(t,f);b.setAttribute('aria-pressed',String(on));return b},other=way(day?short(day):'날짜 선택',!!day,pickDay);other.id='carryDay';if(day)other.setAttribute('aria-label','넘길 날짜 '+dayOf(day).full+', 바꾸기');other.prepend(svg('date'));
+  $('carryBar').replaceChildren(h('div',{className:'where seg',role:'group','aria-label':'넘길 날짜'},way('다음 날짜',!day,()=>carryTo('')),other),h('p',{},days.length?'넘길 날짜: '+days.slice(0,3).join(', ')+(days.length>3?' 외 '+(days.length-3)+'곳':''):day&&!open.length?'다른 날짜에 있는 할 일이 없어요.':'할 일을 고르면 '+(day?short(day)+' 구분선 아래로':'바로 다음 날짜로')+' 넘겨요.'),
     h('div',{className:'run'},all,h('i'),btn('취소',endCarry),run));
 }
 function doCarry(){
