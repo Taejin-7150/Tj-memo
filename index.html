@@ -235,6 +235,7 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 .seg,.week{display:flex;gap:6px;margin-bottom:12px}.seg button,.week button{flex:1;border:1px solid var(--line);border-radius:10px;white-space:nowrap}
 .seg [aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:700}
 .week button{border-radius:12px}.week [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:700}
+.reach>small{display:block;margin:4px 0 6px;color:var(--soft)}.reach .seg button{flex:1 1 auto;padding-inline:6px}
 .pick.scope button{border:1px solid var(--line);margin-bottom:8px;padding:10px 12px}.pick.scope{margin-inline:0}.pick.scope small{white-space:normal}
 dialog .more{display:flex;align-items:center;gap:8px;width:100%;padding:0 10px;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;text-align:start}.more span{margin-left:auto;color:var(--soft)}
 .late.one{background:#ffcb1f;color:#1d1b16}.done .late{display:none}
@@ -1011,7 +1012,7 @@ function calendar(head,date,pick,remove,more,plan){ // plan: {at, save(date, at)
   let[y,m]=date.split('-').map(Number);m--;
   const title=h('strong',{'aria-live':'polite'}),grid=h('div',{className:'cal'}),go=d=>{const t=new Date(y,m+d,1);y=t.getFullYear();m=t.getMonth();draw()},now=today();
   const step=(name,d,...icons)=>{const b=btn('',()=>go(d),'icon');b.setAttribute('aria-label',name);b.title=name;b.append(...icons);return b};
-  const choose=d=>{if(plan){date=d;draw();grid.querySelector('[aria-pressed=true]').focus();return}dlg.close();if(d!==date)pick(d)};
+  const choose=d=>{if(plan){date=d;draw();grid.querySelector('[aria-pressed=true]').focus();return}dlg.close();if(d!==date||more?.wide)pick(d)};
   function draw(){
     title.textContent=y+'년 '+(m+1)+'월';const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),tone=w=>w?w===6?'sat':'':'sun';
     grid.replaceChildren(...[...'일월화수목금토'].map((t,w)=>h('small',{className:tone(w)},t)),...Array.from({length:first},()=>h('span')),
@@ -1050,6 +1051,24 @@ function pickPlan(){
   if(!rows.length)return toast('일정으로 표시할 줄을 먼저 눌러 주세요');
   askPlan(rows);
 }
+// 하위 할 일의 날짜를 함께 바꿀 줄: 같은 상위 할 일 아래의 같은 레벨, deep이면 그 하위까지. 일정과 날짜 없는 할 일은 뺀다
+function mates(L,i,deep){const d=L[i].d;let a=i,z=i+1;while(a&&L[a-1].k&&L[a-1].d>=d)a--;while(L[z]?.k&&L[z].d>=d)z++;
+  return L.map((l,j)=>j).slice(a,z).filter(j=>{const l=L[j];return(l.k===1||l.k===2)&&isStamp(l.t[0])&&!isPlan(l)&&(deep||l.d===d)})}
+function changeMates(i,c,deep,d){ // 반복하는 할 일은 "이 건만" 바꾼 것과 같다. d가 ''이면 날짜를 지운다
+  const on=document.activeElement===body;let n=0;
+  change((L,s)=>{if(L[i]?.t[0]!==c)return null;const ends=[s.a,s.b].map(([a,o])=>[L[a],o,a]);
+    for(const l of mates(L,i,deep).map(j=>L[j])){const o=links.get(l.t[0]);n++;
+      if(d)l.t=dateChar(d,'todo',o.rep,o.orig||o.date)+l.t.slice(1);
+      else{if(o.rep&&l.k===1)nextTurn(L,L.indexOf(l));const m=head(l);l.t=l.t.slice(m);l.s=l.s.slice(m);for(const e of ends)if(e[0]===l)e[1]=Math.max(0,e[1]-m)}}
+    return on?keep(L,ends):null});
+  if(n)toast('할 일 '+n+'개의 날짜를 '+(d?dayOf(d).md+' '+dayOf(d).day+'로 바꿨어요':'지웠어요'));
+}
+function mateRow(i){ // 날짜 창의 "바꿀 범위". 최상위 할 일이나 함께 바꿀 것이 없는 할 일에는 나오지 않는다
+  const L=model();if(!L[i].d)return null;const same=mates(L,i).length,deep=mates(L,i,true).length;if(deep<2)return null;
+  const seg=h('div',{className:'seg',role:'group','aria-label':'바꿀 범위'}),box=h('div',{className:'reach'},h('small',{},'바꿀 범위'),seg);box.wide='';
+  seg.append(...[['','이것만'],...(same>1?[['same','같은 레벨 '+same+'개']]:[]),...(deep>same?[['deep','하위까지 '+deep+'개']]:[])].map(([v,t])=>{const b=btn(t,()=>{box.wide=v;for(const x of seg.children)x.setAttribute('aria-pressed',String(x===b))});b.setAttribute('aria-pressed',String(!v));return b}));
+  return box;
+}
 function changeDate(chip){ // 누른 날짜 라벨이나 구분선의 날짜를 바꾼다
   const c=chip.dataset.l,{date,rule,todo,kind,rep}=links.get(c),[i,o]=spot(chip.parentNode,slotOf(chip));
   if(links.get(c).at)return askPlan([i]);
@@ -1057,8 +1076,9 @@ function changeDate(chip){ // 누른 날짜 라벨이나 구분선의 날짜를 
     if(!t&&rule){if(L.length>1){L.splice(i,1);for(const p of[s.a,s.b])if(p[0]>=i&&p[0]){p[0]--;if(p[0]===i-1)p[1]=Math.min(p[1],L[i-1].t.length)}}else L[0]={t:'',s:'',k:0,d:0}}
     else if(t)l.t=l.t.slice(0,o)+t+l.t.slice(o+1);else{const n=todo&&l.t[o+1]===' '?2:1;l.t=l.t.slice(0,o)+l.t.slice(o+n);l.s=l.s.slice(0,o)+l.s.slice(o+n);for(const p of[s.a,s.b])if(p[0]===i&&p[1]>o)p[1]=Math.max(o,p[1]-n)}
     return on?[s.a,s.b].map(([a,b])=>[a,Math.min(b,L[a].t.length)]):null})};
-  calendar(rule?'구분선 날짜':todo?'할 일 날짜':'날짜',date,d=>rep?askScope(all=>editTurn(i,c,all,d)):swap(dateChar(d,kind)),()=>rep?askScope(all=>editTurn(i,c,all,'')):swap(''),
-    todo&&model()[i].k===1&&h('button',{type:'button',className:'more',onclick(){askRepeat([i])}},svg('repeat'),'반복',h('span',{},repName(rep)||'안 함')));
+  const box=todo&&mateRow(i),again=todo&&model()[i].k===1&&h('button',{type:'button',className:'more',onclick(){askRepeat([i])}},svg('repeat'),'반복',h('span',{},repName(rep)||'안 함'));
+  const set=d=>box?.wide?changeMates(i,c,box.wide==='deep',d):rep?askScope(all=>editTurn(i,c,all,d)):swap(d&&dateChar(d,kind));
+  if(box&&again)box.append(again);calendar(rule?'구분선 날짜':todo?'할 일 날짜':'날짜',date,set,()=>set(''),box||again);
 }
 /* 할 일 반복: 끝내면 그 줄은 기록으로 남고, 다음 차례가 새 할 일로 생긴다 */
 const anchor=(rep,d)=>rep?.[0]==='m'?'m'+Number(d.slice(8)):rep; // 매월 반복은 고른 날짜의 날을 따른다
