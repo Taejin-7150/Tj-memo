@@ -940,7 +940,7 @@ function setSide(px){document.documentElement.style.setProperty('--side',px+'px'
 function layout(){
   const w=wide();if(!w)return;
   const pick=ui.panes?.[unfolded()?'open':'fold'],now=w>=300&&(pick?pick===2:w>=540||!IPAD&&unfolded()&&w>=340);
-  if(now!==two){two=now;endDrag(false);drawer(false);document.body.classList.toggle('one',!two);
+  if(now!==two){two=now;endDrag(false);endPull(false);drawer(false);document.body.classList.toggle('one',!two);
     $('panes').setAttribute('aria-label',two?'폴더 숨기기':'폴더와 메모 나란히 보기');$('panes').title=$('panes').getAttribute('aria-label')}
   $('panes').hidden=w<300;if(!document.body.classList.contains('sizing'))setSide(sideWidth()); // 끄는 중에는 손을 따른다
 }
@@ -1810,15 +1810,16 @@ function aim(){
   d.ghost.querySelector('small').textContent=to===undefined?'':edge?(to===d.f.parent?'여기로 순서 바꾸기':to?folder(to).name+' 안의 이 자리로':'맨 위 단계의 이 자리로'):to?folder(to).name+' 안에 넣기':'맨 위 단계로 빼기';
   for(const r of tree.querySelectorAll('.drop'))if(r!==mark)r.classList.remove('drop');
   mark?.classList.add('drop');
-  const over=!edge&&part>=.3&&part<=.7&&folder(id)&&!d.no.has(id)?id:null;
-  if(over!==d.over){ // 접힌 폴더 위에 잠시 머물면 펼친다
-    d.over=over;clearTimeout(d.wait);
-    if(over&&!folder(over).open&&kids(over).length)d.wait=setTimeout(()=>{
-      const f=folder(over);if(!f||drag!==d)return;f.open=true;
-      row.querySelector('.tog')?.setAttribute('aria-expanded','true');
-      if(row.nextElementSibling)row.nextElementSibling.hidden=false;aim();
-    },700);
-  }
+  linger(d,!edge&&part>=.3&&part<=.7&&folder(id)&&!d.no.has(id)?id:null,row,aim);
+}
+function linger(d,over,row,again){ // 접힌 폴더 위에 잠시 머물면 펼친다. 폴더와 메모를 끌 때 함께 쓴다
+  if(over===d.over)return;
+  d.over=over;clearTimeout(d.wait);
+  if(over&&!folder(over).open&&kids(over).length)d.wait=setTimeout(()=>{
+    const f=folder(over);if(!f||drag!==d&&pull!==d)return;f.open=true;
+    row.querySelector('.tog')?.setAttribute('aria-expanded','true');
+    if(row.nextElementSibling)row.nextElementSibling.hidden=false;again();
+  },700);
 }
 tree.addEventListener('pointerdown',e=>{
   dragged=false;
@@ -1847,36 +1848,69 @@ tree.addEventListener('keydown',e=>{ // Alt+위/아래: 키보드로 순서 바�
 tree.addEventListener('contextmenu',e=>{if(drag?.touch)e.preventDefault()});
 tree.addEventListener('click',e=>{if(dragged){dragged=false;e.stopPropagation();e.preventDefault()}},true);
 
-/* ---------- 메모 순서 끌어 바꾸기 ---------- */
-// 마우스와 손잡이는 바로, 카드는 길게 누르면 끌린다. 정렬이 '사용자 지정'일 때만 바뀐다
+/* ---------- 메모 끌기: 폴더로 옮기기, 순서 바꾸기 ---------- */
+// 마우스와 손잡이는 바로, 카드는 길게 누르면 끌린다. 폴더 줄에 놓으면 그 폴더로 옮기고(정렬이나 검색과 상관없이), 목록 안에 놓으면 순서를 바꾼다(정렬이 '사용자 지정'일 때만)
+// 한 칸 화면에서는 왼쪽 끝으로 끌고 가면 폴더 서랍이 열리고, 서랍 밖으로 나오면 닫힌다
 let pull=null,pulled=false;
-const deck=$('notes');
+const deck=$('notes'),canSort=()=>ui.sort==='manual'&&!$('q').value.trim();
 function endPull(drop){
-  const d=pull;if(!d)return;pull=null;clearTimeout(d.hold);clearInterval(d.roll);if(!d.on&&!d.off)return;
+  const d=pull;if(!d)return;pull=null;clearTimeout(d.hold);clearTimeout(d.wait);clearInterval(d.roll);if(!d.on)return;
   pulled=true;setTimeout(()=>pulled=false,50); // 놓을 때 메모가 열리지 않게
-  if(d.off)return;
   d.ghost.remove();d.line.remove();d.card.classList.remove('lift');document.body.classList.remove('dragging');
-  if(drop&&d.next!==undefined&&note(d.id))moveNote(d.id,d.next);
+  if(d.door)drawer(false);drawTree();
+  if(!drop||!note(d.id))return;
+  if(d.to!==undefined)return putNote(d.id,d.to);
+  if(d.next===undefined)return;
+  if(canSort())return moveNote(d.id,d.next);
+  $('q').value.trim()?toast('검색을 지우면 순서를 바꿀 수 있어요'):toast('정렬이 ‘사용자 지정’일 때 순서를 바꿀 수 있어요',()=>{$('sort').value='manual';$('sort').onchange({target:$('sort')})},'바꾸기');
 }
 function raise(){
-  const d=pull;if(!d||d.on||d.off)return;
-  if(ui.sort!=='manual'||$('q').value.trim()){
-    d.off=true;
-    return $('q').value.trim()?toast('검색을 지우면 순서를 바꿀 수 있어요'):toast('정렬이 ‘사용자 지정’일 때 순서를 바꿀 수 있어요',()=>{$('sort').value='manual';$('sort').onchange({target:$('sort')})},'바꾸기');
-  }
-  d.on=true;d.ghost=h('div',{id:'ghost'},h('span',{},d.card.querySelector('b').textContent));d.line=h('div',{id:'slot',hidden:true});document.body.append(d.ghost,d.line);
+  const d=pull;if(!d||d.on)return;
+  d.on=true;d.ghost=h('div',{id:'ghost'},h('div',{},h('span',{},d.card.querySelector('b').textContent),h('small',{})));d.line=h('div',{id:'slot',hidden:true});document.body.append(d.ghost,d.line);
   document.body.classList.add('dragging');d.card.classList.add('lift');
-  d.roll=setInterval(()=>{const b=deck.getBoundingClientRect(),v=d.y<b.top+44?-9:d.y>b.bottom-44?9:0;if(v){deck.scrollTop+=v;seek()}},16);
+  d.out=!!note(d.id)?.folder&&!tree.querySelector('[data-id=none]'); // '폴더 없음' 줄이 없으면 맨 위 줄이 그 일을 한다
+  if(d.out)tree.querySelector('[data-id=all] .name span').textContent='폴더에서 빼기';
+  d.roll=setInterval(()=>{const box=overSide(d)?tree:deck,b=box.getBoundingClientRect(),v=d.y<b.top+44?-9:d.y>b.bottom-44?9:0;if(v){box.scrollTop+=v;seek()}},16);
   seek();
 }
+const overSide=d=>(two||document.body.classList.contains('drawer'))&&d.x<$('side').getBoundingClientRect().right;
 function seek(){
-  const d=pull,b=deck.getBoundingClientRect(),cs=[...deck.querySelectorAll('.card')],me=cs.indexOf(d.card);
-  d.ghost.style.transform='translate('+Math.max(4,Math.min(d.x+12,innerWidth-d.ghost.offsetWidth-4))+'px,'+(d.y-(d.touch?56:-10))+'px)';
-  let i=cs.findIndex(c=>{const r=c.getBoundingClientRect();return d.y<r.top+r.height/2});if(i<0)i=cs.length;
-  const out=d.x<b.left-40||i===me||i===me+1; // 목록 밖이나 제자리
-  d.next=out?undefined:cs[i]?.dataset.id??null;d.line.hidden=out;if(out)return;
-  const y=i<cs.length?cs[i].getBoundingClientRect().top:cs[i-1].getBoundingClientRect().bottom;
-  Object.assign(d.line.style,{left:b.left+8+'px',width:deck.clientWidth-16+'px',top:Math.max(b.top,Math.min(y,b.bottom-3))-1.5+'px'});
+  const d=pull,n=note(d.id);if(!n)return endPull(false);
+  if(!two){
+    if(!d.door&&d.x<56&&d.x0-d.x>=12){d.door=true;drawer(true)}
+    else if(d.door&&d.x>$('side').offsetWidth+16){d.door=false;drawer(false)}
+  }
+  const side=overSide(d),row=side?document.elementFromPoint(d.x,d.y)?.closest('#tree .row'):null,id=row?.dataset.id;
+  let say='';d.to=d.next=undefined;d.line.hidden=true;
+  if(side){
+    const to=folder(id)?id:id==='none'||id==='all'&&d.out?null:undefined;
+    if(to!==undefined)if(to===(folder(n.folder)?n.folder:null))say='지금 있는 폴더예요';else{d.to=to;say=to?folder(to).name+(closedAt(to)?' 폴더로 (암호 필요)':' 폴더로 옮기기'):'폴더에서 빼기'}
+    else say='옮길 폴더 위에 놓으세요';
+  }else{
+    const b=deck.getBoundingClientRect(),cs=[...deck.querySelectorAll('.card')],me=cs.indexOf(d.card);
+    let i=cs.findIndex(c=>{const r=c.getBoundingClientRect();return d.y<r.top+r.height/2});if(i<0)i=cs.length;
+    const still=i===me||i===me+1; // 제자리
+    if(!still)d.next=cs[i]?.dataset.id??null;
+    if(!still&&canSort()){
+      say='여기로 순서 바꾸기';const y=i<cs.length?cs[i].getBoundingClientRect().top:cs[i-1].getBoundingClientRect().bottom;d.line.hidden=false;
+      Object.assign(d.line.style,{left:b.left+8+'px',width:deck.clientWidth-16+'px',top:Math.max(b.top,Math.min(y,b.bottom-3))-1.5+'px'});
+    }else say=two?'폴더 위에 놓으면 옮겨져요':'왼쪽 끝으로 끌면 폴더가 열려요';
+  }
+  const mark=d.to===undefined?null:row;
+  for(const r of tree.querySelectorAll('.drop'))if(r!==mark)r.classList.remove('drop');
+  mark?.classList.add('drop');
+  linger(d,side&&folder(id)?id:null,row,seek);
+  d.ghost.querySelector('small').textContent=say;
+  d.ghost.style.transform='translate('+Math.max(4,Math.min(d.x+12,innerWidth-d.ghost.offsetWidth-4))+'px,'+(d.y-(d.touch?76:-10))+'px)';
+}
+function putNote(id,to){ // to가 null이면 폴더 없음. 잠긴 폴더로 넣거나 잠긴 메모를 옮길 때는 먼저 암호를 묻는다
+  const n=note(id);if(!n||to&&!folder(to))return;
+  const l=to&&closedAt(to)||shut(n);if(l)return unlock(l,()=>putNote(id,to));
+  const from=n.folder,sample=n.sample,bare=lockOf(from)&&!lockOf(to);
+  n.folder=to;delete n.sample;save();draw();
+  toast((to?'‘'+folder(to).name+'’ 폴더로 옮겼어요':'메모를 폴더에서 뺐어요')+(bare?'. 이제 잠기지 않아요':''),()=>{
+    const n=note(id);if(!n)return;n.folder=folder(from)?from:null;if(sample)n.sample=sample;save();if(!cur)draw();else if(cur===id)$('folderOf').replaceChildren(...options(n.folder));
+  });
 }
 deck.addEventListener('pointerdown',e=>{
   pulled=false;if(pull)return endPull(false);
@@ -1887,7 +1921,7 @@ deck.addEventListener('pointerdown',e=>{
 });
 addEventListener('pointermove',e=>{
   const d=pull;if(!d||e.pointerId!==d.pid)return;d.x=e.clientX;d.y=e.clientY;
-  if(d.on)return seek();if(d.off)return;
+  if(d.on)return seek();
   if(Math.hypot(d.x-d.x0,d.y-d.y0)<(d.touch&&!d.grip?10:6))return;
   d.touch&&!d.grip?endPull(false):raise();
 });
@@ -1907,13 +1941,16 @@ deck.addEventListener('keydown',e=>{ // Alt+위/아래: 키보드로 옮기기
 // 기능을 더하거나 바꾸면 GUIDE와 GUIDE_DATE도 함께 고친다. 편집 도구의 단추가 여기에 빠져 있으면 web/build.mjs가 멈춘다.
 // 묶음은 [제목, ...내용]이고, 내용은 '문단', ['항목', ...], {steps:['순서대로 할 일', ...]}, {tools:[['단추 id', '설명'], ...]}, {demo:[['줄 모양 class', '글'], ...]}이다.
 // 글 안의 **굵게**와 {그림}을 쓸 수 있다. 그림은 paths의 이름이고, {memo}는 새 메모 단추, {late1}과 {late2}는 지연 표시다
-const GUIDE_DATE='2026-12-31';
+const GUIDE_DATE='2027-01-01';
 const GUIDE=[
   ['처음 시작하기',
     {steps:['폴더 칸 위의 {addf}를 눌러 폴더를 만들어요. 폴더 없이 바로 메모를 써도 돼요.','폴더를 고르고, 목록 위의 연필 메모지 {memo}를 눌러 새 메모를 열어요.','제목과 내용을 적어요. 저장 단추는 없어요. 쓰는 동안 **저절로 저장**돼요.','왼쪽 위의 {list}를 누르면 목록으로 돌아가요. 메모를 다시 누르면 이어서 쓸 수 있어요.']},
     ['폴더 칸이 보이지 않으면 목록 왼쪽 위의 {menu}를 누르세요.','{panes}를 누르면 폴더와 메모를 나란히 보거나 폴더를 숨겨요.','처음에 들어 있는 예시 메모는 목록 위의 **예시 지우기**로 한 번에 지워요.']],
   ['폴더로 정리하기',
-    ['폴더 오른쪽의 {more}를 누르면 **하위 폴더 만들기, 이름 바꾸기, 다른 폴더로 옮기기, 암호 걸기, 폴더 삭제**를 할 수 있어요. {more}가 안 보이면 폴더를 먼저 눌러 고르세요.','{chev}를 누르면 하위 폴더를 접거나 펼쳐요.','폴더를 끌어 다른 폴더의 **가운데**에 놓으면 그 안으로 들어가고, 폴더와 폴더 **사이**에 놓으면 순서가 바뀌어요. 휴대폰과 태블릿에서는 길게 누른 뒤 끄세요.','폴더와 메모 사이의 경계선을 끌면 폭이 바뀌어요. 두 번 누르면 처음 폭으로 돌아가요.','메모를 다른 폴더로 옮기려면 메모를 열고 맨 위의 폴더 이름을 눌러 고르세요.']],
+    ['폴더 오른쪽의 {more}를 누르면 **하위 폴더 만들기, 이름 바꾸기, 다른 폴더로 옮기기, 암호 걸기, 폴더 삭제**를 할 수 있어요. {more}가 안 보이면 폴더를 먼저 눌러 고르세요.','{chev}를 누르면 하위 폴더를 접거나 펼쳐요.','폴더를 끌어 다른 폴더의 **가운데**에 놓으면 그 안으로 들어가고, 폴더와 폴더 **사이**에 놓으면 순서가 바뀌어요. 휴대폰과 태블릿에서는 길게 누른 뒤 끄세요.','폴더와 메모 사이의 경계선을 끌면 폭이 바뀌어요. 두 번 누르면 처음 폭으로 돌아가요.'],
+    '**메모를 다른 폴더로 옮기기**',
+    {steps:['메모 목록에서 옮길 메모를 **길게 눌러요**. PC에서는 기다리지 않고 바로 끌면 돼요.','그대로 끌어서 폴더 위에 놓아요. 폴더 칸이 안 보이면 **화면 왼쪽 끝**으로 끌고 가세요. 폴더가 열려요.']},
+    ['접힌 폴더 위에 잠시 머물면 하위 폴더가 펼쳐져요.','폴더 밖으로 꺼내려면 맨 위의 **폴더에서 빼기**나 **폴더 없음** 위에 놓으세요.','잘못 옮겼으면 아래에 잠깐 나오는 **되돌리기**를 누르세요.','메모를 열고 맨 위의 폴더 이름을 눌러 골라도 옮겨져요.']],
   ['폴더에 암호 걸기','기본은 암호가 없어요. 남에게 보이고 싶지 않은 폴더에만 걸면 돼요.',
     {steps:['폴더 오른쪽의 {more}를 누르고 **암호 걸기**를 골라요.','6자 이상의 암호를 두 번 적어요.','잠긴 폴더는 {lock}로 보여요. 폴더를 누르고 암호를 입력하면 열려요.']},
     ['**암호를 잊으면 아무도 되살릴 수 없어요.** 로그인 비밀번호를 재설정해도 풀리지 않으니 꼭 따로 적어 두세요.','하위 폴더의 메모도 함께 잠겨요. 잠긴 동안에는 검색, 태그, 캘린더에 나오지 않아요.','**지금 잠그기**를 누르면 바로 잠겨요. 다른 앱이나 다른 탭으로 갔다가 돌아와도 바로 잠겨 있어요. PC에서는 다른 프로그램의 창을 눌러도 잠겨요. 앱 화면을 계속 보고 있는 동안에는 저절로 잠기지 않아요.','메모의 제목과 내용은 암호화해서 저장하므로 서버를 관리하는 사람도 읽을 수 없어요. 폴더 이름은 그대로 보이니 비밀은 폴더 이름에 적지 마세요.','{more}에서 **암호 바꾸기**와 **암호 없애기**를 할 수 있어요. 지금 암호가 필요해요.','메모를 암호가 없는 폴더로 옮기면 잠기지 않아요. 암호를 걸기 전에 만들어 둔 백업에는 내용이 그대로 남아 있어요.','여러 기기에서 쓴다면 모든 기기에서 앱을 새로 열어 새 버전으로 바꾼 뒤에 암호를 거세요.']],
@@ -1940,7 +1977,7 @@ const GUIDE=[
   ['캘린더로 보기','폴더 칸 위의 {cal}를 누르면 모든 메모의 할 일과 일정을 날짜별로 볼 수 있어요.',
     ['**연, 월, 주**로 바꿔 보고, 옆으로 밀거나 화살표를 눌러 넘겨요.','항목을 누르면 그 메모의 그 줄로 가요. 완료 체크나 고치기는 메모에서 해요.','위쪽의 일정 {page}과 할 일 {ring} 단추로 종류별로 켜고 꺼요.','**메모** 단추에서 체크를 풀면 그 메모의 내용은 캘린더에서 빠져요.','날짜도 없고 날짜 구분선 아래에도 있지 않은 할 일은 캘린더에 나오지 않아요.']],
   ['줄 옮기기와 되돌리기',
-    ['줄을 누르면 나오는 손잡이 {grip}를 끌면 그 줄이 옮겨져요. 하위 줄도 함께 가요.','할 일 넘기기, 줄 옮기기, 메모 삭제 뒤에는 아래에 잠깐 나오는 **되돌리기**를 누를 수 있어요.','키보드가 있으면 **Ctrl+Z** 되돌리기, **Ctrl+Y** 다시 하기, **Ctrl+Enter** 완료 표시, **Tab** 들여쓰기, **Shift+Tab** 내어쓰기, **Alt+위/아래** 줄 옮기기를 쓸 수 있어요. 맥과 아이패드에서는 Ctrl 대신 Command, Alt 대신 Option이에요.']],
+    ['줄을 누르면 나오는 손잡이 {grip}를 끌면 그 줄이 옮겨져요. 하위 줄도 함께 가요.','할 일 넘기기, 줄 옮기기, 메모 옮기기, 메모 삭제 뒤에는 아래에 잠깐 나오는 **되돌리기**를 누를 수 있어요.','키보드가 있으면 **Ctrl+Z** 되돌리기, **Ctrl+Y** 다시 하기, **Ctrl+Enter** 완료 표시, **Tab** 들여쓰기, **Shift+Tab** 내어쓰기, **Alt+위/아래** 줄 옮기기를 쓸 수 있어요. 맥과 아이패드에서는 Ctrl 대신 Command, Alt 대신 Option이에요.']],
   ['지운 메모 되살리기',
     ['메모를 열고 {trash}를 누르면 휴지통으로 가요.','폴더 목록 맨 아래의 **휴지통**에서 **되살리기**를 누르면 원래 폴더로 돌아와요. 폴더가 없어졌으면 다시 만들어 줘요.','지운 메모는 직접 비울 때까지 남아 있어요. **영구 삭제**나 **휴지통 비우기**를 하면 되살릴 수 없어요.']],
   ['로그인하고 여러 기기에서 쓰기','로그인하면 같은 계정을 쓰는 휴대폰, 태블릿, PC의 메모가 저절로 맞춰져요. 로그인 없이도 쓸 수 있지만, 그때는 메모가 지금 쓰는 기기에만 저장돼요.',
