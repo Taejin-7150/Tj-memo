@@ -170,6 +170,23 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 }
 .pc #calNav i{flex:0 0 16px}
 
+/* 사용 설명서 */
+#help{height:100%;display:flex;flex-direction:column}#help .bar h2{margin:0;font-size:18px}#helpBack{position:relative;margin-right:10px}#helpBack svg{width:24px;height:24px;stroke-width:2.2}
+html:not(.pc) #manual2{margin-left:auto}
+#helpBox{flex:1;min-height:0;overflow-y:auto;padding:12px max(16px,calc((100% - 760px)/2)) 48px;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
+#helpBox .lead{margin:4px 0 8px;color:var(--soft);font-size:15px}
+#helpBox details{border-bottom:1px solid var(--line)}
+#helpBox summary{display:flex;align-items:center;gap:8px;min-height:52px;font-size:18px;font-weight:700;cursor:pointer;list-style:none}#helpBox summary::-webkit-details-marker{display:none}#helpBox summary span{flex:1}#helpBox summary svg{color:var(--soft);transform:rotate(90deg)}#helpBox [open]>summary svg{transform:rotate(-90deg)}
+#helpBox details>div{padding-bottom:16px}#helpBox details p{margin:0 0 10px}#helpBox ol,#helpBox ul{margin:0 0 10px;padding-left:1.5em}#helpBox li{margin-bottom:7px}#helpBox li::marker{color:var(--soft)}
+#helpBox .pic{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 4px;margin:0 2px;border:1px solid var(--line);border-radius:7px;vertical-align:middle;font-weight:700}#helpBox .pic svg{width:19px;height:19px}
+#helpBox .pic .sheet-bg{fill:var(--memo)}#helpBox .pic svg[viewBox="0 0 38 38"]{width:24px;height:24px;stroke-width:2}
+#helpBox .pic u{text-decoration:none;line-height:18px;padding:0 2px}#helpBox div:nth-child(12) .pic u{border-bottom:3px solid var(--c1)}#helpBox div:nth-child(13) .pic u{background:var(--h1)}
+#helpBox dl{margin:0}#helpBox dl div{display:grid;grid-template-columns:9.2em minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--line)}#helpBox dt{display:flex;align-items:flex-start;gap:6px;font-weight:500}#helpBox dt .pic{flex:none;margin:0}#helpBox dd{margin:0}
+#helpBox .sample{--lh:30px;line-height:30px;margin-bottom:12px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px}#helpBox .sample .todo::before{cursor:default}
+.pc #helpBox{padding-inline:24px max(24px,calc(100% - 900px))}
+@media(min-width:700px){.ipad #helpBox{padding-inline:max(28px,calc((100% - 900px)/2))}.ipad #helpBox summary{font-size:21px;min-height:58px}.ipad #helpBox .lead{font-size:16px}}
+@media(max-width:480px){#helpBox dl div{grid-template-columns:minmax(0,1fr);gap:4px}}
+
 /* 편집 화면 */
 #edit{height:100%;display:flex;flex-direction:column}
 .bar{display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--pad);color:var(--pad-ink)}
@@ -441,7 +458,7 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
   <aside id="side" aria-label="폴더">
     <header><h1><span class="full">TJ 메모</span><span class="short">폴더</span></h1><button class="icon" id="calBtn" aria-label="캘린더" title="캘린더"></button><button class="icon" id="panes" style="margin-left:auto"></button><button class="icon" id="addFolder" aria-label="새 폴더" title="새 폴더"></button></header>
     <nav id="tree"></nav>
-    <footer><button id="backup"></button><button id="settings"></button></footer>
+    <footer><button id="manual"></button><button id="backup"></button><button id="settings"></button></footer>
   </aside>
   <div id="split" role="separator" aria-orientation="vertical" aria-label="폴더와 메모 사이 경계선" tabindex="0" title="끌어서 폭 바꾸기 (두 번 누르면 처음 폭)"></div>
   <button id="shade" aria-label="폴더 닫기"></button>
@@ -450,7 +467,7 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
     <div class="tools"><label class="find"><span id="findIcon"></span><input id="q" type="search" placeholder="메모 검색" aria-label="메모 검색" autocomplete="off"></label><button class="icon" id="tagFind" aria-label="태그로 찾기" title="태그로 찾기"></button>
       <select id="sort" aria-label="정렬"><option value="updated">수정한 순</option><option value="created">만든 순</option><option value="title">제목 순</option><option value="manual">사용자 지정</option></select></div>
     <div class="note-bar" id="warn" hidden></div>
-    <div class="note-bar" id="sample" hidden><span>둘러보기용 예시가 들어 있어요.</span><button id="clearSample">예시 지우기</button></div>
+    <div class="note-bar" id="sample" hidden><span>둘러보기용 예시가 들어 있어요.</span><button id="manual2">사용 설명서</button><button id="clearSample">예시 지우기</button></div>
     <div class="note-bar" id="binBar" hidden><span>비우기 전까지 계속 남아 있어요.</span><button id="emptyBin">휴지통 비우기</button></div>
     <div id="notes"></div>
   </main>
@@ -459,6 +476,10 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
   <div class="bar"><button class="icon" id="calBack" aria-label="목록으로 돌아가기" title="목록으로 돌아가기"></button><h2>캘린더</h2><button id="calPick" aria-controls="calMemos"></button><div class="kinds" role="group" aria-label="표시할 종류"><button data-k="plan"></button><button data-k="todo"></button></div></div>
   <div id="calNav"><button class="icon" id="calPrev"></button><strong id="calTitle" aria-live="polite"></strong><button class="icon" id="calNext"></button><button id="calToday">오늘</button><i></i><div class="views" role="group" aria-label="보기"><button data-v="year" aria-label="연 보기">연</button><button data-v="month" aria-label="월 보기">월</button><button data-v="week" aria-label="주 보기">주</button></div></div>
   <div id="calMain"><div id="calMemos" role="group" aria-label="캘린더에 표시할 메모"></div><div id="calBox"></div></div>
+</section>
+<section id="help" hidden aria-label="사용 설명서">
+  <div class="bar"><button class="icon" id="helpBack" aria-label="목록으로 돌아가기" title="목록으로 돌아가기"></button><h2>사용 설명서</h2></div>
+  <div id="helpBox"></div>
 </section>
 <section id="edit" hidden aria-label="메모 편집">
   <div class="bar"><button class="icon" id="back"></button><select id="folderOf" aria-label="폴더"></select><span id="state" role="status"></span><button class="icon" id="del" aria-label="메모 삭제" title="메모 삭제"></button></div>
@@ -480,7 +501,7 @@ const paths={folder:'M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v8
  addf:'M12 5v14M5 12h14',all:'M6 3h9l4 4v14H6zM9 11h7M9 15h7',chev:'M9 5l7 7-7 7',left:'M15 5l-7 7 7 7',far:'M12 5l-7 7 7 7M19 5l-7 7 7 7',more:'M5 12h.01M12 12h.01M19 12h.01',
  cal:'M5 5h14a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-12A1.5 1.5 0 0 1 5 5zM3.5 9.5h17M8 3v4M16 3v4M8 13.2h.01M12 13.2h.01M16 13.2h.01M8 16.7h.01M12 16.7h.01',page:'M5 5h14a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-12A1.5 1.5 0 0 1 5 5zM3.5 9.5h17M8 3v4M16 3v4',ring:'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16z',
  list:'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
- grip:'M4 9h16M4 15h16',repeat:'M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3',menu:'M4 7h16M4 12h16M4 17h16',find:'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16 16l5 5',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',check:'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM8.5 12.2l2.4 2.4 4.6-5',in:'M4 5h16M11 10h9M11 14h9M4 19h16M4 9l3 3-3 3',out:'M4 5h16M11 10h9M11 14h9M4 19h16M7 9l-3 3 3 3',desc:'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5',link:'M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7l-1.3 1.3M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7l1.3-1.3',tag:'M4 5.5A1.5 1.5 0 0 1 5.5 4h6l8.6 8.6a1.4 1.4 0 0 1 0 2l-5.5 5.5a1.4 1.4 0 0 1-2 0L4 11.5zM8.3 8.3h.01',date:'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10.5h16M8.5 3.5v4M15.5 3.5v4M8 15h3',plan:'M5 5h14a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-12A1.5 1.5 0 0 1 5 5zM3.5 9.5h17M8 3v4M16 3v4M8.5 14.5l2.5 2.5 4.5-4.5',carry:'M3.5 4h8v8h-8zM5.5 8l1.6 1.6 2.7-3M15.5 8h4.5v9.5H9M12 14.5l-3 3 3 3',rule:'M3 12h18M6 4v3.5h12V4M6 20v-3.5h12V20',undo:'M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3',gear:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM9 15a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',panes:'M4 5h16v14H4zM10 5v14',disk:'M12 4v11M7 10l5 5 5-5M4 20h16'};
+ grip:'M4 9h16M4 15h16',repeat:'M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3',menu:'M4 7h16M4 12h16M4 17h16',find:'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16 16l5 5',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',check:'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM8.5 12.2l2.4 2.4 4.6-5',in:'M4 5h16M11 10h9M11 14h9M4 19h16M4 9l3 3-3 3',out:'M4 5h16M11 10h9M11 14h9M4 19h16M7 9l-3 3 3 3',desc:'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5',link:'M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7l-1.3 1.3M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7l1.3-1.3',tag:'M4 5.5A1.5 1.5 0 0 1 5.5 4h6l8.6 8.6a1.4 1.4 0 0 1 0 2l-5.5 5.5a1.4 1.4 0 0 1-2 0L4 11.5zM8.3 8.3h.01',date:'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10.5h16M8.5 3.5v4M15.5 3.5v4M8 15h3',plan:'M5 5h14a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-12A1.5 1.5 0 0 1 5 5zM3.5 9.5h17M8 3v4M16 3v4M8.5 14.5l2.5 2.5 4.5-4.5',carry:'M3.5 4h8v8h-8zM5.5 8l1.6 1.6 2.7-3M15.5 8h4.5v9.5H9M12 14.5l-3 3 3 3',rule:'M3 12h18M6 4v3.5h12V4M6 20v-3.5h12V20',help:'M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zM9.6 9.6a2.5 2.5 0 1 1 3.7 2.2c-.8.5-1.3 1-1.3 1.9M12 16.6h.01',undo:'M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3',gear:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM9 15a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',panes:'M4 5h16v14H4zM10 5v14',disk:'M12 4v11M7 10l5 5 5-5M4 20h16'};
 const svg=n=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS('http://www.w3.org/2000/svg','path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');p.setAttribute('d',paths[n]);if(n==='more')p.setAttribute('stroke-width','3');s.append(p);return s};
 // 사용자 글은 항상 텍스트로만 넣는다
 const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(props))k in e?e[k]=v:e.setAttribute(k,v);e.append(...kids.filter(k=>k!=null));return e};
@@ -1462,7 +1483,7 @@ function open(id,hops=[],swap=false){
   const n=note(id);if(!n)return close();
   if(cur&&cur!==id)leave();
   endCarry();trail=hops;crumb();cur=id;spotted=-1;opened.clear();closed.clear();shown=last=pal=pen[0]=pen[1]=row=caretRow=null;fill(n);state('저장됨');
-  $('home').hidden=$('cal').hidden=true;$('edit').hidden=false;lead();stay();
+  helpOn=false;$('home').hidden=$('cal').hidden=$('help').hidden=true;$('edit').hidden=false;lead();stay();
   if(location.hash!=='#note-'+id)swap?location.replace('#note-'+id):location.hash='note-'+id;
 }
 function lead(){ // 접힌 날짜는 위로 넘겨 두고, 열린 구분선 중 맨 위의 것(대개 오늘이나 덜 끝난 지난 날짜)을 화면 맨 위에 맞춘다. 내용이 없는 지난 구분선은 세지 않고, 열린 것이 없으면 맨 아래 접힌 것에 맞춘다. 아래 글이 짧으면 모자란 만큼 빈 자리를 둔다
@@ -1483,7 +1504,7 @@ function close(){
   $('edit').hidden=true;$(calOn?'cal':'home').hidden=false;draw();
   if(location.hash.startsWith('#note-'))location.replace(calOn?'#calendar':'#list');
 }
-function route(){const m=location.hash.match(/^#note-(.+)$/);if(m){if(m[1]===cur)return;trail.at(-1)?.id===m[1]?goBack():open(m[1]);return}
+function route(){if(location.hash==='#manual')return openHelp();closeHelp();const m=location.hash.match(/^#note-(.+)$/);if(m){if(m[1]===cur)return;trail.at(-1)?.id===m[1]?goBack():open(m[1]);return}
   if(cur)close();const on=location.hash==='#calendar';if(on&&!calOn)openCal(ui.cal?.date&&{...ui.cal});else if(!on&&calOn)closeCal()}
 function typed(){
   const n=note(cur);if(!n)return;
@@ -1711,6 +1732,70 @@ deck.addEventListener('keydown',e=>{ // Alt+위/아래: 키보드로 옮기기
   if(up?i>0:i<cs.length-1){moveNote(id,up?cs[i-1].dataset.id:cs[i+2]?.dataset.id??null);deck.querySelector('[data-id="'+id+'"]')?.focus()}
 });
 
+/* ---------- 사용 설명서 ---------- */
+// 기능을 더하거나 바꾸면 GUIDE와 GUIDE_DATE도 함께 고친다. 편집 도구의 단추가 여기에 빠져 있으면 web/build.mjs가 멈춘다.
+// 묶음은 [제목, ...내용]이고, 내용은 '문단', ['항목', ...], {steps:['순서대로 할 일', ...]}, {tools:[['단추 id', '설명'], ...]}, {demo:[['줄 모양 class', '글'], ...]}이다.
+// 글 안의 **굵게**와 {그림}을 쓸 수 있다. 그림은 paths의 이름이고, {memo}는 새 메모 단추, {late1}과 {late2}는 지연 표시다
+const GUIDE_DATE='2026-12-31';
+const GUIDE=[
+  ['처음 시작하기',
+    {steps:['폴더 칸 위의 {addf}를 눌러 폴더를 만들어요. 폴더 없이 바로 메모를 써도 돼요.','폴더를 고르고, 목록 위의 연필 메모지 {memo}를 눌러 새 메모를 열어요.','제목과 내용을 적어요. 저장 단추는 없어요. 쓰는 동안 **저절로 저장**돼요.','왼쪽 위의 {list}를 누르면 목록으로 돌아가요. 메모를 다시 누르면 이어서 쓸 수 있어요.']},
+    ['폴더 칸이 보이지 않으면 목록 왼쪽 위의 {menu}를 누르세요.','{panes}를 누르면 폴더와 메모를 나란히 보거나 폴더를 숨겨요.','처음에 들어 있는 예시 메모는 목록 위의 **예시 지우기**로 한 번에 지워요.']],
+  ['폴더로 정리하기',
+    ['폴더 오른쪽의 {more}를 누르면 **하위 폴더 만들기, 이름 바꾸기, 다른 폴더로 옮기기, 폴더 삭제**를 할 수 있어요. {more}가 안 보이면 폴더를 먼저 눌러 고르세요.','{chev}를 누르면 하위 폴더를 접거나 펼쳐요.','폴더를 끌어 다른 폴더의 **가운데**에 놓으면 그 안으로 들어가고, 폴더와 폴더 **사이**에 놓으면 순서가 바뀌어요. 휴대폰과 태블릿에서는 길게 누른 뒤 끄세요.','폴더와 메모 사이의 경계선을 끌면 폭이 바뀌어요. 두 번 누르면 처음 폭으로 돌아가요.','메모를 다른 폴더로 옮기려면 메모를 열고 맨 위의 폴더 이름을 눌러 고르세요.']],
+  ['메모 찾기와 순서 바꾸기',
+    ['**메모 검색** 칸에 낱말을 적으면 고른 폴더 안에서 제목과 내용을 함께 찾아요. 모든 메모에서 찾으려면 **전체 메모**를 먼저 고르세요.','검색 칸 옆의 {tag}를 누르면 태그로 찾을 수 있어요.','정렬에서 수정한 순, 만든 순, 제목 순을 고를 수 있어요.','정렬을 **사용자 지정**으로 바꾸면 메모를 끌어서 순서를 마음대로 정할 수 있어요. 손잡이 {grip}를 끌거나, 메모를 길게 누른 뒤 끄세요.']],
+  ['편집 단추 한눈에 보기','메모를 열면 제목 아래에 있는 단추들이에요. 먼저 바꿀 줄을 누른 다음 단추를 누르세요.',
+    {tools:[['check','동그란 체크가 있는 할 일로 바꿔요. 다시 누르면 일반 글이 돼요.'],['plan','날짜와 시간이 있는 일정으로 바꿔요.'],['desc','할 일 아래에 설명 줄을 달아요.'],['link','다른 메모로 바로 가는 링크를 넣어요.'],['tag','줄에 태그를 달아요.'],['date','오늘 날짜를 넣어요. 넣은 날짜를 누르면 달력에서 바꿀 수 있어요.'],['rule','날짜가 적힌 구분선을 넣어요.'],['carry','못 끝낸 할 일을 다른 날짜로 넘겨요.'],['repeat','할 일을 매일, 매주, 매월 반복해요.'],['out','줄을 한 단계 밖으로 내요.'],['in','줄을 한 단계 안으로 넣어 하위 할 일로 만들어요.'],['color','글자색을 바꿔요. 글자를 선택하고 색을 고르세요. 선택 없이 고르면 그다음 쓰는 글자부터 그 색이 돼요.'],['mark','글자에 형광펜을 칠해요. 쓰는 법은 글자색과 같아요.'],['sizes','이 메모의 글자 크기를 바꿔요. 넓은 화면에서는 **가−**와 **가+**가 바로 보여요.']]}],
+  ['할 일',{demo:[['todo','끝내지 않은 할 일'],['todo done','끝낸 할 일'],['todo','상위 할 일'],['todo desc d1','설명 줄'],['todo d1 end','하위 할 일']]},
+    ['줄 앞의 동그라미를 누르면 완료돼요. 다시 누르면 취소돼요.','Enter를 치면 다음 할 일이 생기고 **오늘 날짜**가 붙어요. 빈 할 일에서 Enter를 치면 한 단계씩 밖으로 나오고, 맨 바깥에서는 할 일 쓰기가 끝나요.','할 일 앞의 날짜를 누르면 바꾸거나 지울 수 있어요. 하위 할 일은 **바꿀 범위**에서 같은 레벨이나 하위까지 한꺼번에 바꿀 수 있어요.','날짜가 지나면 늦은 날수가 표시돼요. 하루는 노란색, 이틀부터는 빨간색이에요. {late1} {late2}']],
+  ['할 일 반복하기',
+    {steps:['반복할 할 일을 누르고 {repeat}를 눌러요.','매일, 매주, 매월 중에서 골라요. 매주는 요일을 여러 개 고를 수 있어요.','완료하면 다음 차례가 그 날짜의 구분선 아래에 새로 생겨요.']},
+    '날짜나 반복을 바꿀 때는 **이 건만** 바꿀지, **이 건과 이후 일정 모두** 바꿀지 물어봐요. 반복을 그만두려면 {repeat}에서 **안 함**을 고르세요.'],
+  ['일정',{demo:[['todo plan','시간이 되면 할 일정'],['todo plan done','끝낸 일정']]},
+    ['줄을 누르고 {plan}를 누르면 날짜와 시간을 고를 수 있어요. 시간을 정하지 않으려면 **종일**을 고르세요.','줄에 적힌 날짜를 누르면 날짜와 시간을 바꾸거나 **일정 해제**로 일반 글로 되돌릴 수 있어요.']],
+  ['날짜 구분선과 할 일 넘기기',
+    ['{rule}를 누르면 오늘 날짜의 구분선이 생겨요. 날짜별로 할 일을 나눠 적을 때 쓰세요. 날짜를 누르면 바꿀 수 있어요.','지난 날짜의 할 일과 일정이 모두 끝나면 그 날짜는 **저절로 접히고** 개수만 보여요. 개수를 누르면 펼쳐져요.','메모를 열면 끝난 날짜는 위로 넘어가 있어요. 지난 내용을 보려면 위쪽으로 스크롤하세요.'],
+    '**못 끝낸 할 일 넘기기**',
+    {steps:['{carry}를 누르면 할 일마다 네모 상자가 나와요.','넘길 할 일을 골라요. 하위 할 일은 함께 넘어가요.','**다음 날짜**로 넘기거나 **날짜 선택**에서 날짜를 골라요.','**넘기기**를 누르면 그 날짜의 구분선 아래로 옮겨져요. 구분선이 없으면 새로 만들어요.']}],
+  ['태그와 메모 링크',
+    ['줄을 누르고 {tag}를 누르면 태그를 새로 만들거나 골라서 달 수 있어요. 여러 줄을 선택하면 한꺼번에 달려요.','줄에 달린 태그를 누르면 같은 태그가 달린 줄을 모든 메모에서 찾아 줘요. 태그를 여러 개 고르면 모두 달린 줄만 나와요.','{link}로 넣은 링크를 누르면 그 메모로 가요. 위에 나오는 **돌아가기** 줄을 누르면 보던 메모로 돌아와요.']],
+  ['캘린더로 보기','폴더 칸 위의 {cal}를 누르면 모든 메모의 할 일과 일정을 날짜별로 볼 수 있어요.',
+    ['**연, 월, 주**로 바꿔 보고, 옆으로 밀거나 화살표를 눌러 넘겨요.','항목을 누르면 그 메모의 그 줄로 가요. 완료 체크나 고치기는 메모에서 해요.','위쪽의 일정 {page}과 할 일 {ring} 단추로 종류별로 켜고 꺼요.','**메모** 단추에서 체크를 풀면 그 메모의 내용은 캘린더에서 빠져요.','날짜도 없고 날짜 구분선 아래에도 있지 않은 할 일은 캘린더에 나오지 않아요.']],
+  ['줄 옮기기와 되돌리기',
+    ['줄을 누르면 나오는 손잡이 {grip}를 끌면 그 줄이 옮겨져요. 하위 줄도 함께 가요.','할 일 넘기기, 줄 옮기기, 메모 삭제 뒤에는 아래에 잠깐 나오는 **되돌리기**를 누를 수 있어요.','키보드가 있으면 **Ctrl+Z** 되돌리기, **Ctrl+Y** 다시 하기, **Ctrl+Enter** 완료 표시, **Tab** 들여쓰기, **Shift+Tab** 내어쓰기, **Alt+위/아래** 줄 옮기기를 쓸 수 있어요. 맥과 아이패드에서는 Ctrl 대신 Command, Alt 대신 Option이에요.']],
+  ['지운 메모 되살리기',
+    ['메모를 열고 {trash}를 누르면 휴지통으로 가요.','폴더 목록 맨 아래의 **휴지통**에서 **되살리기**를 누르면 원래 폴더로 돌아와요. 폴더가 없어졌으면 다시 만들어 줘요.','지운 메모는 직접 비울 때까지 남아 있어요. **영구 삭제**나 **휴지통 비우기**를 하면 되살릴 수 없어요.']],
+  ['로그인하고 여러 기기에서 쓰기','로그인하면 같은 계정을 쓰는 휴대폰, 태블릿, PC의 메모가 저절로 맞춰져요. 로그인 없이도 쓸 수 있지만, 그때는 메모가 지금 쓰는 기기에만 저장돼요.',
+    {steps:['폴더 칸 아래의 **설정**에서 **로그인과 동기화**를 눌러요.','처음이면 **계정 만들기**를 눌러 이메일과 비밀번호를 정해요.','다른 기기에서도 같은 이메일로 로그인해요.']},
+    ['메모는 계정마다 따로 저장되고, 다른 사용자의 화면에는 나오지 않아요. 다만 서버를 관리하는 사람은 저장된 메모를 볼 수 있으니 비밀번호 같은 내용은 적지 마세요.','로그아웃하면 이 기기에서 내 메모가 보이지 않고, 다시 로그인하면 돌아와요. 함께 쓰는 기기에서는 꼭 로그아웃하세요.','비밀번호를 잊었으면 로그인 창에 이메일을 적고 **비밀번호 재설정**을 누르세요.','인터넷이 없어도 쓸 수 있어요. 연결되면 저절로 맞춰져요.','두 기기에서 같은 메모를 동시에 고치면 밀린 내용이 **(겹친 수정)** 메모로 남아요.']],
+  ['색 바꾸기와 백업',
+    ['**설정**에서 폴더 배경, 선택한 폴더, 체크박스, 버튼의 색을 바꿀 수 있어요.','**백업과 가져오기**에서 모든 메모를 파일로 저장하거나 복사해 둘 수 있어요. 로그인하지 않고 쓴다면 가끔 백업해 두세요.','백업을 가져오면 지금 메모에 합쳐져요. 같은 메모는 더 최근 것이 남아요.']],
+  ['앱처럼 설치하기','웹 주소로 쓰고 있다면 홈 화면에 아이콘을 만들어 앱처럼 열 수 있어요.',
+    ['**안드로이드 휴대폰:** 크롬 메뉴에서 **홈 화면에 추가**나 **앱 설치**를 누르세요.','**아이폰과 아이패드:** 사파리의 공유 단추를 누르고 **홈 화면에 추가**를 고르세요.','**PC:** 크롬이나 엣지의 주소 표시줄 오른쪽에 나오는 설치 단추를 누르세요.','새 버전은 앱을 열 때 저절로 받아요. 바뀐 것이 보이지 않으면 앱을 완전히 닫았다가 다시 열어 보세요.']],
+];
+const LATE={late1:['late one','1'],late2:['late','2']};
+const rich=t=>t.split(/(\*\*.+?\*\*|\{\w+\})/).filter(Boolean).map(x=>{
+  if(x.startsWith('**'))return h('b',{},x.slice(2,-2));if(!/^\{\w+\}$/.test(x))return x;const k=x.slice(1,-1);
+  if(LATE[k])return h('i',{className:LATE[k][0]},LATE[k][1]);
+  const e=h('span',{className:'pic'});e.append(k==='memo'?$('addNote').firstElementChild.cloneNode(true):svg(k));return e});
+const guideBlock=x=>{
+  if(typeof x==='string')return h('p',{},...rich(x));
+  if(Array.isArray(x))return h('ul',{},...x.map(t=>h('li',{},...rich(t))));
+  if(x.steps)return h('ol',{},...x.steps.map(t=>h('li',{},...rich(t))));
+  if(x.demo)return h('div',{className:'sample','aria-hidden':'true'},...x.demo.map(([c,t])=>h('div',{className:'ln '+c},t)));
+  return h('dl',{},...x.tools.map(([id,t])=>{const b=$(id),face=b.firstElementChild?.cloneNode(true)||'가';return h('div',{},h('dt',{},h('span',{className:'pic'},id==='sizes'?'가':face),b.getAttribute('aria-label').split(',')[0]),h('dd',{},...rich(t)))}));
+};
+let helpOn=false;
+function openHelp(){
+  if(cur)close();if(calOn)closeCal();drawer(false);endDrag(false);endPull(false);
+  if(!helpOn){const[y,m,d]=GUIDE_DATE.split('-').map(Number);
+    $('helpBox').replaceChildren(h('p',{className:'lead'},'궁금한 제목을 누르면 설명이 펼쳐져요.'),...GUIDE.map(([t,...L],i)=>h('details',{open:!i},h('summary',{},h('span',{},t),svg('chev')),h('div',{},...L.map(guideBlock)))),h('p',{className:'lead'},'설명서를 고친 날: '+y+'년 '+m+'월 '+d+'일'));}
+  helpOn=true;$('home').hidden=true;$('help').hidden=false;$('helpBox').scrollTop=0;$('helpBack').focus({preventScroll:true});
+  if(location.hash!=='#manual')location.hash='manual';
+}
+function closeHelp(){if(!helpOn)return;helpOn=false;$('help').hidden=true;$('home').hidden=false;draw();if(location.hash==='#manual')location.replace('#list')}
+
 /* ---------- 설정: 색 ---------- */
 // ui.look = {side 폴더 배경, on 선택한 폴더, check 체크박스, button 버튼}. 없는 항목은 기본색. 고른 색은 #rrggbb 하나로 두고,
 // 밝은 화면과 어두운 화면에 쓸 색, 그 위에 얹을 글자색은 여기서 계산한다
@@ -1794,7 +1879,7 @@ function merge(text){
 /* ---------- 연결 ---------- */
 $('addFolder').append(svg('addf'));$('calBtn').append(svg('cal'));$('calBtn').onclick=()=>openCal();$('calBack').append(svg('list'));$('calBack').onclick=closeCal;for(const b of $('cal').querySelectorAll('.kinds button')){const k=b.dataset.k;b.append(svg(k==='plan'?'page':'ring'),h('span',{},k==='plan'?'일정':'할 일'));b.onclick=()=>{const o=ui.calHide||[];ui.calHide=o.includes(k)?o.filter(x=>x!==k):[...o,k];drawCal();saveUi()}}$('calPick').onclick=()=>{ui.calList=$('calMemos').hidden;drawCal();saveUi()};$('calPrev').append(svg('left'));$('calNext').append(svg('chev'));$('calPrev').onclick=()=>stepCal(-1);$('calNext').onclick=()=>stepCal(1);
 $('calToday').onclick=()=>{calAt.date=today();turnCal()};for(const b of $('cal').querySelectorAll('.views button'))b.onclick=()=>{calAt.view=b.dataset.v;turnCal()};
-$('backup').append(svg('disk'),h('span',{className:'full'},'백업과 가져오기'),h('span',{className:'short'},'백업'));$('settings').append(svg('gear'),'설정');$('settings').onclick=settings;$('panes').append(svg('panes'));$('menu').append(svg('menu'));$('findIcon').append(svg('find'));
+$('manual').append(svg('help'),h('span',{className:'full'},'사용 설명서'),h('span',{className:'short'},'설명서'));$('manual').onclick=$('manual2').onclick=openHelp;$('helpBack').append(svg('list'));$('helpBack').onclick=closeHelp;$('backup').append(svg('disk'),h('span',{className:'full'},'백업과 가져오기'),h('span',{className:'short'},'백업'));$('settings').append(svg('gear'),'설정');$('settings').onclick=settings;$('panes').append(svg('panes'));$('menu').append(svg('menu'));$('findIcon').append(svg('find'));
 ;backTo();$('del').append(svg('trash'));
 $('addFolder').onclick=()=>addFolder();$('backup').onclick=backup;$('addNote').onclick=newNote;$('back').onclick=close;$('del').onclick=removeNote;
 $('menu').onclick=()=>drawer(true);$('shade').onclick=()=>drawer(false);$('clearSample').onclick=clearSample;$('emptyBin').onclick=()=>wipe(bin());
@@ -1807,7 +1892,7 @@ $('check').onclick=toggleList;$('smaller').onclick=()=>resize(-1);$('bigger').on
 $('title').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();body.focus();place([0,0])}};
 $('folderOf').onchange=e=>{const n=note(cur);n.folder=e.target.value||null;delete n.sample;save()};
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)merge(await f.text())};
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing&&!dlg.open){if(drag)endDrag(false);else if(pull)endPull(false);else if(haul)endHaul(false);else if(carry)endCarry();else if(cur)close();else if(calOn)closeCal();else drawer(false)}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing&&!dlg.open){if(drag)endDrag(false);else if(pull)endPull(false);else if(haul)endHaul(false);else if(carry)endCarry();else if(cur)close();else if(helpOn)closeHelp();else if(calOn)closeCal();else drawer(false)}});
 addEventListener('hashchange',route);
 $('panes').onclick=choosePanes;addEventListener('resize',()=>{const all=()=>{layout();if(calOn&&!cur)drawCal()};all();setTimeout(all,300)}); // 접고 펼 때 screen 값이 늦게 바뀌기도 한다
 /* 화면 키보드: 쓰는 줄이 키보드 뒤에 있으면 앱이 화면 전체를 밀어 올려 도구가 사라진다.
