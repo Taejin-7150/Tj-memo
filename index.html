@@ -117,6 +117,8 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 .pc .thrown{padding-right:12px;padding-left:124px}.pc .thrown .back{right:auto;left:8px}
 .peek{white-space:pre-wrap;overflow-wrap:anywhere;max-height:46vh;overflow-y:auto;margin-bottom:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px}
 .empty{text-align:center;padding:14vh 20px;color:var(--soft)}
+.empty>svg{width:34px;height:34px;margin:0 auto 10px}.empty .main{margin:16px auto 0}
+.eye{display:flex;align-items:center;gap:8px;min-height:44px;margin:-6px 0 6px}dialog .eye input{width:20px;height:20px;margin:0;accent-color:var(--tick)}#lockSay{min-height:1.5em;margin:0;color:var(--red)}dialog p b{color:var(--ink)}
 .empty strong{display:block;color:var(--ink);font-size:20px;margin-bottom:4px}
 
 /* 돌아가기 아이콘과 오른쪽 내용, 앱 이름과 캘린더 아이콘 사이의 세로 구분선. 위아래 끝이 옅어진다 */
@@ -385,7 +387,7 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
  #side header{padding:8px 0 2px 8px}#side header .icon{width:31px}#side header #calBtn{margin-left:4px}#calBtn::before{left:-1px!important}#side h1{font-size:15px}
  #tree{padding:6px 4px}
  .row{padding-left:calc(var(--d)*9px);font-size:15px}
- .row .name{gap:0}.row .name svg{display:none}
+ .row .name{gap:0}.row .name svg{display:none}.row.guard .name{gap:4px}.row.guard .name svg{display:block;width:16px;height:16px}
  .row .tog,.row .blank{width:22px}
  .row .icon:not(.tog){width:32px}.row .none,.row:not(.on) .icon:not(.tog){display:none}
  .row small{padding-inline:4px}
@@ -469,6 +471,7 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
       <select id="sort" aria-label="정렬"><option value="updated">수정한 순</option><option value="created">만든 순</option><option value="title">제목 순</option><option value="manual">사용자 지정</option></select></div>
     <div class="note-bar" id="warn" hidden></div>
     <div class="note-bar" id="sample" hidden><span>둘러보기용 예시가 들어 있어요.</span><button id="manual2">사용 설명서</button><button id="clearSample">예시 지우기</button></div>
+    <div class="note-bar" id="lockBar" hidden><span>암호로 잠그는 폴더예요. 지금은 열려 있어요.</span><button id="lockNow">지금 잠그기</button></div>
     <div class="note-bar" id="binBar" hidden><span>비우기 전까지 계속 남아 있어요.</span><button id="emptyBin">휴지통 비우기</button></div>
     <div id="notes"></div>
   </main>
@@ -494,11 +497,14 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" hidden></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
+<script id="siv">/* AES-256-SIV: @noble/ciphers 2.5.0 (MIT, Paul Miller). 다시 만드는 법은 web/crypto.src.js */
+var SIV=(()=>{var _f=Object.defineProperty;var gt=Object.getOwnPropertyDescriptor;var wt=Object.getOwnPropertyNames;var dt=Object.prototype.hasOwnProperty;var mt=(f,t)=>{for(var e in t)_f(f,e,{get:t[e],enumerable:!0})},bt=(f,t,e,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let r of wt(t))!dt.call(f,r)&&r!==e&&_f(f,r,{get:()=>t[r],enumerable:!(n=gt(t,r))||n.enumerable});return f};var Et=f=>bt(_f({},"__esModule",{value:!0}),f);var Dt={};mt(Dt,{open:()=>Pt,seal:()=>Ct});function Tf(f){return f instanceof Uint8Array||ArrayBuffer.isView(f)&&f.constructor.name==="Uint8Array"&&"BYTES_PER_ELEMENT"in f&&f.BYTES_PER_ELEMENT===1}var cf=f=>f?`"${f}" `:"";function Kf(f,t=""){if(typeof f!="boolean")throw new TypeError(cf(t)+"expected boolean, got type="+typeof f);return f}function Bf(f,t=""){if(typeof f!="number")throw new TypeError(cf(t)+"expected number, got "+typeof f);if(!Number.isSafeInteger(f)||f<0)throw new RangeError(cf(t)+"expected integer >= 0, got "+f);return f}function O(f,t,e=""){if(Tf(f)&&(t===void 0||f.length===t))return f;t!==void 0&&Bf(t,"length");let n=Tf(f),r=t!==void 0?` of length ${t}`:"",o=n?`length=${f.length}`:`type=${typeof f}`,h=cf(e)+"expected Uint8Array"+r+", got "+o;throw n?new RangeError(h):new TypeError(h)}function Of(f,t=!0){if(t!==!0&&t!==!1)throw new TypeError('"checkFinished" expected boolean, got type='+typeof t);if(f.destroyed)throw new Error("hash was destroyed");if(t&&f.finished)throw new Error("digest() was already called")}function At(f,t){O(f,void 0,"output");let e=t.outputLen;if(!(f.length>=e))throw new RangeError('"output" expected length >= '+e)}function Cf(f,t){if(At(f,t),!lf(f))throw new Error("invalid output, must be aligned")}function Sf(f){return new Uint32Array(f.buffer,f.byteOffset,Math.floor(f.byteLength/4))}function $(...f){for(let t=0;t<f.length;t++)f[t].fill(0)}var If=new Uint8Array(new Uint32Array([287454020]).buffer)[0]===68;function I(f){return f<<24&4278190080|f<<8&16711680|f>>>8&65280|f>>>24&255}function kt(f){for(let t=0;t<f.length;t++)f[t]=I(f[t]);return f}var tf=If?f=>f:kt;function Pf(f,t){return!f.byteLength||!t.byteLength?!1:f.buffer===t.buffer&&f.byteOffset<t.byteOffset+t.byteLength&&t.byteOffset<f.byteOffset+f.byteLength}function Df(f,t){if(Pf(f,t)&&f.byteOffset<t.byteOffset)throw new RangeError("complex overlap of input and output is not supported")}function Mf(...f){let t=0;for(let n=0;n<f.length;n++){let r=f[n];O(r),t+=r.length}let e=new Uint8Array(t);for(let n=0,r=0;n<f.length;n++){let o=f[n];e.set(o,r),r+=o.length}return e}function Nf(f,t){if(f=O(f),t=O(t),f.length!==t.length)return!1;let e=0;for(let n=0;n<f.length;n++)e|=f[n]^t[n];return e===0}function zf(f,t,e=0){for(let n=e;n<f.length;n++)if(Tf(f[n]))throw new TypeError(t?"AAD expected as a single argument":"AAD not supported")}function Lt(f){if(!f)return!0;let t=new Error("cannot encrypt() twice with same key + nonce");throw Object.defineProperty(t,"code",{value:"ERR_CIPHER_ENCRYPT_TWICE"}),t}var $f=(f,t)=>{function e(n,...r){if(O(n,void 0,"key"),f.nonceLength!==void 0){let d=r[0];O(d,f.varSizeNonce?void 0:f.nonceLength,"nonce"),r[0]=Vf(d)}let o=f.tagLength,h=f.nonceLength!==void 0?1:0;f.withAAD||zf(r,!1,h),f.withAAD&&r[h]!==void 0&&O(r[h],void 0,"AAD");let a=t(n,...r),g=(d,y)=>{if(y!==void 0){if(d!==2)throw new TypeError("cipher output not supported");O(y,void 0,"output")}},w=!1;return{encrypt(d,y){return w=Lt(w),O(d,void 0,"data"),g(a.encrypt.length,y),a.encrypt(d,y)},decrypt(d,y){if(O(d,void 0,"data"),o&&d.length<o)throw new Error('"ciphertext" expected length >= tagLength='+o);return g(a.decrypt.length,y),a.decrypt(d,y)}}}return Object.assign(e,f),e};function Hf(f,t,e=!0){if(Bf(f,"expectedLength"),Kf(e,"onlyAligned"),t===void 0)return new Uint8Array(f);if(O(t,f,"output"),e&&!lf(t))throw new Error("invalid output, must be aligned");return t}function lf(f){return f.byteOffset%4===0}function Vf(f){O(f);let t=new Uint8Array(f.length);return t.set(f),t}var S=16;var Ut=new Uint8Array(S),_t=Uint8Array.from([0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1]),Tt=283;function af(f){if(![16,24,32].includes(f.length))throw new Error('"aes key" expected Uint8Array of length 16/24/32, got length='+f.length)}function vf(f){return f<<1^Tt&-(f>>7)}function Wf(f,t){let e=0;for(;t>0;t>>=1)e^=f&-(t&1),f=vf(f);return e}var p=(()=>{let f=new Uint8Array(256);for(let e=0,n=1;e<256;e++,n^=vf(n))f[e]=n;let t=new Uint8Array(256);t[0]=99;for(let e=0;e<255;e++){let n=f[255-e];n|=n<<8,t[f[e]]=(n^n>>4^n>>5^n>>6^n>>7^99)&255}return $(f),t})();var Bt=f=>f<<24|f>>>8,Ot=f=>f<<8|f>>>24,yf=f=>{let t=new Int32Array(256);for(let e=0;e<256;e++){let n=p[e],r=Wf(n,3)<<24|n<<16|n<<8|Wf(n,2);for(let o=0;o<f;o++)r=Ot(r);t[e]=r}return t},x=yf(0),i=yf(1),c=yf(2),s=yf(3);var St=(()=>{let f=new Uint8Array(16);for(let t=0,e=1;t<16;t++,e=vf(e))f[t]=e;return f})(),l=new Int32Array(60),m=new Int32Array(4),ef=new Int32Array(1024),Z=new Uint8Array(S);var J=(f,t)=>f[t]|f[t+1]<<8|f[t+2]<<16|f[t+3]<<24,nf=(f,t,e)=>{f[t]=e,f[t+1]=e>>>8,f[t+2]=e>>>16,f[t+3]=e>>>24},Xf=f=>p[f&255]|p[f>>>8&255]<<8|p[f>>>16&255]<<16|p[f>>>24]<<24;function Ff(f,t){O(f,void 0,"aes key"),af(f);let e=f.length,n=e>>>2,r=e+28;for(let o=0,h=0;o<n;o++,h+=4)t[o]=J(f,h);for(let o=n;o<r;o++){let h=t[o-1];o%n===0?h=Xf(Bt(h))^St[o/n-1]:n>6&&(o&7)===4&&(h=Xf(h)),t[o]=t[o-n]^h}return r}function It(f){O(f,void 0,"aes key"),af(f);let t=new Uint32Array(f.length+28);return Ff(f,t),t}function ft(f,t,e,n,r){let o=r-4;f^=l[0],t^=l[1],e^=l[2],n^=l[3];let h=0,a=0,g=0,w=0;for(let u=4;u<o-4;u+=8)h=x[f&255]^i[t>>>8&255]^c[e>>>16&255]^s[n>>>24]^l[u],a=x[t&255]^i[e>>>8&255]^c[n>>>16&255]^s[f>>>24]^l[u+1],g=x[e&255]^i[n>>>8&255]^c[f>>>16&255]^s[t>>>24]^l[u+2],w=x[n&255]^i[f>>>8&255]^c[t>>>16&255]^s[e>>>24]^l[u+3],f=x[h&255]^i[a>>>8&255]^c[g>>>16&255]^s[w>>>24]^l[u+4],t=x[a&255]^i[g>>>8&255]^c[w>>>16&255]^s[h>>>24]^l[u+5],e=x[g&255]^i[w>>>8&255]^c[h>>>16&255]^s[a>>>24]^l[u+6],n=x[w&255]^i[h>>>8&255]^c[a>>>16&255]^s[g>>>24]^l[u+7];h=x[f&255]^i[t>>>8&255]^c[e>>>16&255]^s[n>>>24]^l[o-4],a=x[t&255]^i[e>>>8&255]^c[n>>>16&255]^s[f>>>24]^l[o-3],g=x[e&255]^i[n>>>8&255]^c[f>>>16&255]^s[t>>>24]^l[o-2],w=x[n&255]^i[f>>>8&255]^c[t>>>16&255]^s[e>>>24]^l[o-1],m[0]=(p[h&255]|p[a>>>8&255]<<8|p[g>>>16&255]<<16|p[w>>>24]<<24)^l[o],m[1]=(p[a&255]|p[g>>>8&255]<<8|p[w>>>16&255]<<16|p[h>>>24]<<24)^l[o+1],m[2]=(p[g&255]|p[w>>>8&255]<<8|p[h>>>16&255]<<16|p[a>>>24]<<24)^l[o+2],m[3]=(p[w&255]|p[h>>>8&255]<<8|p[a>>>16&255]<<16|p[g>>>24]<<24)^l[o+3]}function tt(f,t,e,n,r){let o=f.length-4;t^=f[0],e^=f[1],n^=f[2],r^=f[3];let h=0,a=0,g=0,w=0;for(let u=4;u<o-4;u+=8)h=x[t&255]^i[e>>>8&255]^c[n>>>16&255]^s[r>>>24]^f[u],a=x[e&255]^i[n>>>8&255]^c[r>>>16&255]^s[t>>>24]^f[u+1],g=x[n&255]^i[r>>>8&255]^c[t>>>16&255]^s[e>>>24]^f[u+2],w=x[r&255]^i[t>>>8&255]^c[e>>>16&255]^s[n>>>24]^f[u+3],t=x[h&255]^i[a>>>8&255]^c[g>>>16&255]^s[w>>>24]^f[u+4],e=x[a&255]^i[g>>>8&255]^c[w>>>16&255]^s[h>>>24]^f[u+5],n=x[g&255]^i[w>>>8&255]^c[h>>>16&255]^s[a>>>24]^f[u+6],r=x[w&255]^i[h>>>8&255]^c[a>>>16&255]^s[g>>>24]^f[u+7];return h=x[t&255]^i[e>>>8&255]^c[n>>>16&255]^s[r>>>24]^f[o-4],a=x[e&255]^i[n>>>8&255]^c[r>>>16&255]^s[t>>>24]^f[o-3],g=x[n&255]^i[r>>>8&255]^c[t>>>16&255]^s[e>>>24]^f[o-2],w=x[r&255]^i[t>>>8&255]^c[e>>>16&255]^s[n>>>24]^f[o-1],{s0:(p[h&255]|p[a>>>8&255]<<8|p[g>>>16&255]<<16|p[w>>>24]<<24)^f[o],s1:(p[a&255]|p[g>>>8&255]<<8|p[w>>>16&255]<<16|p[h>>>24]<<24)^f[o+1],s2:(p[g&255]|p[w>>>8&255]<<8|p[h>>>16&255]<<16|p[a>>>24]<<24)^f[o+2],s3:(p[w&255]|p[h>>>8&255]<<8|p[a>>>16&255]<<16|p[g>>>24]<<24)^f[o+3]}}function jt(f,t,e,n,r,o,h,a,g,w,u,d,y){let K=l[y],R=l[y+1],C=l[y+2],Q=l[y+3],F=l[y+4],ff=l[y+5],pf=l[y+6],gf=l[y+7],wf=l[y+8],df=l[y+9],mf=l[y+10],bf=l[y+11],X=l[y+12],H=l[y+13],V=l[y+14],W=l[y+15],D=l[y+16],B=l[y+17],v=l[y+18],j=l[y+19],M=l[y+20],N=l[y+21],z=l[y+22],Ef=l[y+23],Af=l[y+24],kf=l[y+25],Lf=l[y+26],Uf=l[y+27],of=l[y+28],P=l[y+29],q=l[y+30],Y=l[y+31],G=l[12],xf=l[13],et=l[14],nt=l[15],rt=l[16],ot=l[17],xt=l[18],st=l[19],it=l[20],ct=l[21],lt=l[22],ut=l[23],ht=l[24],at=l[25],yt=l[26],pt=l[27];for(;u<d;u+=4,o++){let sf=f^(a?x[o^h]:s[o^h]),L=t^x[sf&255],U=e^s[sf>>>24],_=n^c[sf>>>16&255],T=r^i[sf>>>8&255],b=0,E=0,A=0,k=0;y>12&&(b=x[L&255]^i[U>>>8&255]^c[_>>>16&255]^s[T>>>24]^G,E=x[U&255]^i[_>>>8&255]^c[T>>>16&255]^s[L>>>24]^xf,A=x[_&255]^i[T>>>8&255]^c[L>>>16&255]^s[U>>>24]^et,k=x[T&255]^i[L>>>8&255]^c[U>>>16&255]^s[_>>>24]^nt,L=x[b&255]^i[E>>>8&255]^c[A>>>16&255]^s[k>>>24]^rt,U=x[E&255]^i[A>>>8&255]^c[k>>>16&255]^s[b>>>24]^ot,_=x[A&255]^i[k>>>8&255]^c[b>>>16&255]^s[E>>>24]^xt,T=x[k&255]^i[b>>>8&255]^c[E>>>16&255]^s[A>>>24]^st,y>20&&(b=x[L&255]^i[U>>>8&255]^c[_>>>16&255]^s[T>>>24]^it,E=x[U&255]^i[_>>>8&255]^c[T>>>16&255]^s[L>>>24]^ct,A=x[_&255]^i[T>>>8&255]^c[L>>>16&255]^s[U>>>24]^lt,k=x[T&255]^i[L>>>8&255]^c[U>>>16&255]^s[_>>>24]^ut,L=x[b&255]^i[E>>>8&255]^c[A>>>16&255]^s[k>>>24]^ht,U=x[E&255]^i[A>>>8&255]^c[k>>>16&255]^s[b>>>24]^at,_=x[A&255]^i[k>>>8&255]^c[b>>>16&255]^s[E>>>24]^yt,T=x[k&255]^i[b>>>8&255]^c[E>>>16&255]^s[A>>>24]^pt)),b=x[L&255]^i[U>>>8&255]^c[_>>>16&255]^s[T>>>24]^K,E=x[U&255]^i[_>>>8&255]^c[T>>>16&255]^s[L>>>24]^R,A=x[_&255]^i[T>>>8&255]^c[L>>>16&255]^s[U>>>24]^C,k=x[T&255]^i[L>>>8&255]^c[U>>>16&255]^s[_>>>24]^Q,L=x[b&255]^i[E>>>8&255]^c[A>>>16&255]^s[k>>>24]^F,U=x[E&255]^i[A>>>8&255]^c[k>>>16&255]^s[b>>>24]^ff,_=x[A&255]^i[k>>>8&255]^c[b>>>16&255]^s[E>>>24]^pf,T=x[k&255]^i[b>>>8&255]^c[E>>>16&255]^s[A>>>24]^gf,b=x[L&255]^i[U>>>8&255]^c[_>>>16&255]^s[T>>>24]^wf,E=x[U&255]^i[_>>>8&255]^c[T>>>16&255]^s[L>>>24]^df,A=x[_&255]^i[T>>>8&255]^c[L>>>16&255]^s[U>>>24]^mf,k=x[T&255]^i[L>>>8&255]^c[U>>>16&255]^s[_>>>24]^bf,L=x[b&255]^i[E>>>8&255]^c[A>>>16&255]^s[k>>>24]^X,U=x[E&255]^i[A>>>8&255]^c[k>>>16&255]^s[b>>>24]^H,_=x[A&255]^i[k>>>8&255]^c[b>>>16&255]^s[E>>>24]^V,T=x[k&255]^i[b>>>8&255]^c[E>>>16&255]^s[A>>>24]^W,b=x[L&255]^i[U>>>8&255]^c[_>>>16&255]^s[T>>>24]^D,E=x[U&255]^i[_>>>8&255]^c[T>>>16&255]^s[L>>>24]^B,A=x[_&255]^i[T>>>8&255]^c[L>>>16&255]^s[U>>>24]^v,k=x[T&255]^i[L>>>8&255]^c[U>>>16&255]^s[_>>>24]^j,L=x[b&255]^i[E>>>8&255]^c[A>>>16&255]^s[k>>>24]^M,U=x[E&255]^i[A>>>8&255]^c[k>>>16&255]^s[b>>>24]^N,_=x[A&255]^i[k>>>8&255]^c[b>>>16&255]^s[E>>>24]^z,T=x[k&255]^i[b>>>8&255]^c[E>>>16&255]^s[A>>>24]^Ef,b=x[L&255]^i[U>>>8&255]^c[_>>>16&255]^s[T>>>24]^Af,E=x[U&255]^i[_>>>8&255]^c[T>>>16&255]^s[L>>>24]^kf,A=x[_&255]^i[T>>>8&255]^c[L>>>16&255]^s[U>>>24]^Lf,k=x[T&255]^i[L>>>8&255]^c[U>>>16&255]^s[_>>>24]^Uf,w[u]=g[u]^(p[b&255]|p[E>>>8&255]<<8|p[A>>>16&255]<<16|p[k>>>24]<<24)^of,w[u+1]=g[u+1]^(p[E&255]|p[A>>>8&255]<<8|p[k>>>16&255]<<16|p[b>>>24]<<24)^P,w[u+2]=g[u+2]^(p[A&255]|p[k>>>8&255]<<8|p[b>>>16&255]<<16|p[E>>>24]<<24)^q,w[u+3]=g[u+3]^(p[k&255]|p[b>>>8&255]<<8|p[E>>>16&255]<<16|p[A>>>24]<<24)^Y}}function qf(f,t,e,n,r,o,h,a,g,w){let u=(t?n:I(h))>>>0;if(w<=8){for(let B=0;B<w;B+=4)if(t?n=u:h=I(u),ft(n,r,o,h,f),g[B]=a[B]^m[0],g[B+1]=a[B+1]^m[1],g[B+2]=a[B+2]^m[2],g[B+3]=a[B+3]^m[3],u=u+1>>>0,!e&&!t&&u===0){let v=I(o)+1>>>0;if(o=I(v),v===0){let j=I(r)+1>>>0;r=I(j),j===0&&(n=I(I(n)+1>>>0))}}t?n=u:h=I(u),m[0]=n,m[1]=r,m[2]=o,m[3]=h;return}let d=l[0],y=l[1],K=l[2],R=l[3],C=l[4],Q=l[5],F=l[6],ff=l[7],pf=l[8],gf=l[9],wf=l[10],df=l[11],mf=f-32,bf=t?d&255:R>>>24,X,H,V,W;if(t){let B=r^y,v=o^K,j=h^R;X=i[B>>>8&255]^c[v>>>16&255]^s[j>>>24]^C,H=x[B&255]^i[v>>>8&255]^c[j>>>16&255]^Q,V=x[v&255]^i[j>>>8&255]^s[B>>>24]^F,W=x[j&255]^c[B>>>16&255]^s[v>>>24]^ff}else{let B=n^d,v=r^y,j=o^K;X=x[B&255]^i[v>>>8&255]^c[j>>>16&255]^C,H=x[v&255]^i[j>>>8&255]^s[B>>>24]^Q,V=x[j&255]^c[B>>>16&255]^s[v>>>24]^F,W=i[B>>>8&255]^c[v>>>16&255]^s[j>>>24]^ff}let D=0;for(;D<w;){let B=u&255,v=256-B<<2,j=D+v<w?D+v:w,M,N,z;if(t){let P=u^d;M=H^s[P>>>24],N=V^c[P>>>16&255],z=W^i[P>>>8&255]}else{let P=I(u)^R;M=H^c[P>>>16&255],N=V^i[P>>>8&255],z=W^x[P&255]}let Ef=i[M>>>8&255]^c[N>>>16&255]^s[z>>>24]^pf,Af=x[M&255]^i[N>>>8&255]^c[z>>>16&255]^gf,kf=x[N&255]^i[z>>>8&255]^s[M>>>24]^wf,Lf=x[z&255]^c[M>>>16&255]^s[N>>>24]^df;jt(X,Ef,Af,kf,Lf,B,bf,t,a,g,D,j,mf);let Uf=j-D>>>2,of=u+Uf>>>0;if(!e&&!t&&of<u){let P=I(o)+1>>>0;if(o=I(P),P===0){let xf=I(r)+1>>>0;r=I(xf),xf===0&&(n=I(I(n)+1>>>0))}let q=n^d,Y=r^y,G=o^K;X=x[q&255]^i[Y>>>8&255]^c[G>>>16&255]^C,H=x[Y&255]^i[G>>>8&255]^s[q>>>24]^Q,V=x[G&255]^c[q>>>16&255]^s[Y>>>24]^F,W=i[q>>>8&255]^c[Y>>>16&255]^s[G>>>24]^ff}u=of,D=j}t?n=u:h=I(u),m[0]=n,m[1]=r,m[2]=o,m[3]=h}var Yf=1073741824;function vt(f,t,e,n,r,o,h,a,g){let w=a.length,u=w-w%S;if(u>0)if(If&&((a.byteOffset|g.byteOffset)&3)===0){let d=0;for(;d<u;){let y=u-d>Yf?Yf:u-d,K=y>>>2,R=new Int32Array(a.buffer,a.byteOffset+d,K),C=new Int32Array(g.buffer,g.byteOffset+d,K);qf(f,t,e,n,r,o,h,R,C,K),n=m[0],r=m[1],o=m[2],h=m[3],d+=y}}else try{let d=0;for(;d<u;){let y=u-d>4096?4096:u-d,K=y>>>2;for(let R=0,C=d;R<K;R++,C+=4)ef[R]=J(a,C);qf(f,t,e,n,r,o,h,ef,ef,K),n=m[0],r=m[1],o=m[2],h=m[3];for(let R=0,C=d;R<K;R++,C+=4)nf(g,C,ef[R]);d+=y}}finally{ef.fill(0)}if(u<w){ft(n,r,o,h,f);try{nf(Z,0,m[0]),nf(Z,4,m[1]),nf(Z,8,m[2]),nf(Z,12,m[3]);for(let d=u,y=0;d<w;d++,y++)g[d]=a[d]^Z[y]}finally{Z.fill(0)}}m[0]=n,m[1]=r,m[2]=o,m[3]=h}function Gf(f,t,e,n){if(O(e),n!==void 0){if(O(n),!lf(n))throw new Error("unaligned destination");Hf(e.length,n),Df(e,n)}try{let r=Ff(f,l),o=n??new Uint8Array(e.length);return vt(r,!1,!1,J(t,0),J(t,4),J(t,8),J(t,12),e,o),o}finally{l.fill(0),m.fill(0)}}var Zf=(f,t,e)=>n=>{if(!Number.isSafeInteger(n)||t>n||n>e){let r="["+t+".."+e+"]";throw new Error(""+f+": expected value in range "+r+", got "+n)}};function Rt(f){return f instanceof Uint32Array||ArrayBuffer.isView(f)&&f.constructor.name==="Uint32Array"}function Jf(f,t){if(O(t,16,"block"),!Rt(f))throw new Error("_encryptBlock accepts result of expandKeyLE");let e=Sf(t);tf(e);let{s0:n,s1:r,s2:o,s3:h}=tt(f,e[0],e[1],e[2],e[3]);return e[0]=n,e[1]=r,e[2]=o,e[3]=h,tf(e),t}function hf(f){let t=0;for(let e=S-1;e>=0;e--){let n=(f[e]&128)>>>7;f[e]=f[e]<<1|t,t=n}return f[S-1]^=135&-t,f}function rf(f,t){if(f.length!==t.length)throw new Error("xorBlock: blocks must have same length");for(let e=0;e<f.length;e++)f[e]=f[e]^t[e];return f}function Kt(f,t){if(t.length>f.length)throw new Error("xorend: expected len(B) <= len(A)");let e=f.length-t.length;for(let n=0;n<t.length;n++)f[e+n]=f[e+n]^t[n];return f}var jf=class{blockLen=S;outputLen=S;buffer;pos;finished;destroyed;k1;k2;x;x32;xk;constructor(t){O(t,void 0,"aes key"),af(t),this.xk=It(t),this.buffer=new Uint8Array(S),this.pos=0,this.finished=!1,this.destroyed=!1,this.x=new Uint8Array(S),this.x32=Sf(this.x);let e=new Uint8Array(S);Jf(this.xk,e),this.k1=hf(e),this.k2=hf(new Uint8Array(this.k1))}process(t,e){let{x:n,x32:r,xk:o}=this;for(let u=0;u<S;u++)n[u]^=t[e+u];tf(r);let{s0:h,s1:a,s2:g,s3:w}=tt(o,r[0],r[1],r[2],r[3]);r[0]=h,r[1]=a,r[2]=g,r[3]=w,tf(r)}update(t){Of(this),O(t);let e=0;if(this.pos){let n=Math.min(S-this.pos,t.length);this.buffer.set(t.subarray(0,n),this.pos),this.pos+=n,e=n,this.pos===S&&e<t.length&&(this.process(this.buffer,0),this.pos=0)}for(;e+S<t.length;)this.process(t,e),e+=S;return e<t.length&&(this.buffer.set(t.subarray(e),0),this.pos=t.length-e),this}digestInto(t){Of(this),Cf(t,this),this.finished=!0;let e=t.subarray(0,this.outputLen),n=new Uint8Array(S);this.pos===S?(n.set(this.buffer),rf(n,this.k1)):(n.set(this.buffer.subarray(0,this.pos)),n[this.pos]=128,rf(n,this.k2)),e.set(this.x),rf(e,n),Jf(this.xk,e),$(n)}digest(){let{buffer:t,outputLen:e}=this;this.digestInto(t);let n=t.slice(0,e);return this.destroy(),n}destroy(){let{buffer:t,destroyed:e,x:n,xk:r,k1:o,k2:h}=this;e||(this.destroyed=!0,$(t,n,r,o,h))}};function uf(f,t){return new jf(t).update(f).digest()}function Qf(f,t){af(f);let e=t.length;if(e>127)throw new Error("s2v: expected <= 127 inputs");if(e===0)return uf(_t,f);let n=uf(Ut,f);for(let a=0;a<e-1;a++){hf(n);let g=uf(t[a],f);rf(n,g),$(g)}let r=t[e-1];O(r);let o;if(r.byteLength>=S)o=Kt(Uint8Array.from(r),n);else{let a=new Uint8Array(S);a.set(r),a[r.length]=128,o=rf(hf(n),a),$(a)}let h=uf(o,f);return $(n,o),h}var Rf=$f({blockSize:16,tagLength:16,withAAD:!0},function(t,...e){let n=Zf("plaintext",0,5444517870735016e24),r=Zf("ciphertext",16,2**132+16);if(e.length>126)throw new Error('"AAD" expected <= 126 items');if(e.forEach(a=>O(a)),O(t,void 0,"aes key"),![32,48,64].includes(t.length))throw new Error('"aes key" expected Uint8Array of length 32/48/64, got length='+t.length);let o=t.subarray(0,t.length/2),h=t.subarray(t.length/2);return{encrypt(a){n(a.length);let g=Qf(o,[...e,a]),w=Uint8Array.from(g);w[8]&=127,w[12]&=127;let u=Gf(h,w,a);return Mf(g,u)},decrypt(a){r(a.length);let g=a.subarray(0,S),w=a.subarray(S),u=Uint8Array.from(g);u[8]&=127,u[12]&=127;let d=Gf(h,u,w),y=Qf(o,[...e,d]);if(Nf(y,g))return d;throw $(d),new Error("invalid siv tag")}}});var Ct=(f,t,e)=>Rf(f,t).encrypt(e),Pt=(f,t,e)=>Rf(f,t).decrypt(e);return Et(Dt);})();
+</script>
 <script>
 {
-const KEY='simple-memo.v1', UI='simple-memo.ui', BIN='simple-memo.trash'; // 휴지통은 따로 둔다. 예전 버전을 연 창이 저장해도 지워지지 않게
+const KEY='simple-memo.v1', UI='simple-memo.ui', BIN='simple-memo.trash', LOCKS='simple-memo.locks'; // 휴지통은 따로 둔다. 예전 버전을 연 창이 저장해도 지워지지 않게
 const $=id=>document.getElementById(id);
-const paths={folder:'M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z',
+const paths={lock:'M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11M12 14.5v2',unlock:'M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 0 1 6.7-1.4M12 14.5v2',folder:'M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z',
  addf:'M12 5v14M5 12h14',all:'M6 3h9l4 4v14H6zM9 11h7M9 15h7',chev:'M9 5l7 7-7 7',left:'M15 5l-7 7 7 7',far:'M12 5l-7 7 7 7M19 5l-7 7 7 7',more:'M5 12h.01M12 12h.01M19 12h.01',
  cal:'M5 5h14a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-12A1.5 1.5 0 0 1 5 5zM3.5 9.5h17M8 3v4M16 3v4M8 13.2h.01M12 13.2h.01M16 13.2h.01M8 16.7h.01M12 16.7h.01',page:'M5 5h14a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-12A1.5 1.5 0 0 1 5 5zM3.5 9.5h17M8 3v4M16 3v4',ring:'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16z',
  list:'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
@@ -541,9 +547,9 @@ const WEEK='일월화수목금토',repName=r=>r?r==='d'?'매일':r[0]==='w'?'매
 const clock=at=>{if(!at)return'';if(at==='~')return'종일';const[a,b]=at.slice(1).split(':');return(a<12?'오전 ':'오후 ')+(a%12||12)+':'+b}; // ~14:30은 오후 2:30, ~는 종일
 const dateName=(d,kind,rep,at)=>{const x=dayOf(d),t=x.md+' '+x.day+(clock(at)&&' '+clock(at))+(rep?' '+repName(rep):'');return kind==='line'?'── '+t+' ──':kind==='todo'?'('+t+')':'['+t+']'};
 const iso=(y,m,d)=>{const t=new Date(y,m,d);return[t.getFullYear(),t.getMonth()+1,t.getDate()].map((x,i)=>String(x).padStart(i?2:4,'0')).join('-')},today=()=>{const t=new Date();return iso(t.getFullYear(),t.getMonth(),t.getDate())}; // 목록, 검색, 복사한 글에서 보이는 모양
-const linkName=c=>{const l=links.get(c);if(l.tag)return'#'+l.tag;if(l.date)return dateName(l.date,l.kind,l.rep,l.at);const n=note(l.id);return(n&&(n.title.trim()||n.body.replace(TOKEN,(_,id,name,k,d,at,rep,orig,tag)=>tag?'#'+tag:k==='line'||k==='todo'?'':k?dateName(d):name).split('\n').map(x=>x.replace(/^ *- \[.\] ?/,'').trim()).find(Boolean)?.slice(0,60))||l.name||'제목 없음').replace(/\n/g,' ')};
+const linkName=c=>{const l=links.get(c);if(l.tag)return'#'+l.tag;if(l.date)return dateName(l.date,l.kind,l.rep,l.at);const n=note(l.id);if(n&&shut(n))return SEALED;return(n&&(n.title.trim()||n.body.replace(TOKEN,(_,id,name,k,d,at,rep,orig,tag)=>tag?'#'+tag:k==='line'||k==='todo'?'':k?dateName(d):name).split('\n').map(x=>x.replace(/^ *- \[.\] ?/,'').trim()).find(Boolean)?.slice(0,60))||l.name||'제목 없음').replace(/\n/g,' ')};
 const unlink=(t,f)=>t.replace(/[\uE000-\uF8FF]/g,c=>isLink(c)?f(c):c);
-const linkSave=t=>unlink(t,c=>isTag(c)?'[[tag:'+links.get(c).tag+']]':links.get(c).date?'[['+links.get(c).kind+':'+links.get(c).date+links.get(c).at+(links.get(c).rep?'|'+links.get(c).rep+(links.get(c).orig?'@'+links.get(c).orig:''):'')+']]':'[[memo:'+links.get(c).id+'|'+linkName(c).replace(/[\[\]|]/g,' ')+']]');
+const linkSave=t=>unlink(t,c=>isTag(c)?'[[tag:'+links.get(c).tag+']]':links.get(c).date?'[['+links.get(c).kind+':'+links.get(c).date+links.get(c).at+(links.get(c).rep?'|'+links.get(c).rep+(links.get(c).orig?'@'+links.get(c).orig:''):'')+']]':'[[memo:'+links.get(c).id+'|'+(guarded(links.get(c).id)?SEALED:linkName(c)).replace(/[\[\]|]/g,' ')+']]');
 const parse=(b,f)=>b.replace(TOKEN,(_,id,name,k,d,at,rep,orig,tag)=>tag?tagChar(tag):k?dateChar(d,k,k==='todo'&&rep||'',orig,k==='todo'&&at||''):linkChar(id,name)).replace(/\r\n?/g,'\n').split('\n').map((l,i)=>{
   const m=l.match(/^((?: {2})*)(?:- \[([ xXiI])\]|([○✓ⓘ])) ?(.*)$/),t=m?m[4]:l;let s='';
   if(f?.[i])for(const[,n,c]of f[i].matchAll(/(\d+)([A-q])/g))s+=c.repeat(Math.min(+n,t.length-s.length));
@@ -566,28 +572,143 @@ function clean(d){
   const tidyNote=n=>({id:n.id,folder:by.has(n.folder)?n.folder:null,title:str(n.title),body:str(n.body),created:num(n.created),updated:num(n.updated),...(Number.isFinite(n.order)&&{order:n.order}),...(SIZES.includes(n.size)&&{size:n.size}),...packed(n.fmt),...(n.sample&&{sample:true})}),notes=d.notes.filter(ok).map(tidyNote);
   // 휴지통의 메모: 지운 때(trashed)와, 있던 폴더를 맨 위부터 적은 것(trail)을 함께 둔다
   const trash=(Array.isArray(d.trash)?d.trash:[]).filter(ok).map(n=>({...tidyNote(n),folder:str(n.folder)||null,trashed:num(n.trashed),trail:(Array.isArray(n.trail)?n.trail:[]).filter(ok).map(f=>({id:f.id,name:str(f.name)||'이름 없는 폴더'}))}));
-  return{v:1,folders,notes,trash};
+  return{v:1,folders,notes,trash,locks:cleanLocks(d.locks)};
 }
 function seed(){
   const t=Date.now(),H=36e5,F=(id,name,parent=null)=>({id,name,parent,open:true,sample:true}),N=(id,folder,title,body,ago)=>({id,folder,title,body,created:t-ago,updated:t-ago,sample:true});
-  return{v:1,trash:[],folders:[F('s-day','일상'),F('s-shop','장보기','s-day'),F('s-work','업무'),F('s-meet','회의록','s-work')],notes:[
+  return{v:1,trash:[],locks:[],folders:[F('s-day','일상'),F('s-shop','장보기','s-day'),F('s-work','업무'),F('s-meet','회의록','s-work')],notes:[
    N('s-1','s-day','TJ 메모 사용법','메모를 누르면 이 화면에서 바로 고칠 수 있어요.\n글은 쓰는 동안 자동으로 저장돼요.\n제목 아래의 동그란 체크 단추(할 일)를 누르면 그 줄 앞에 동그란 체크박스가 생겨요.\n말풍선 단추(설명)를 누르면 할 일 아래에 설명을 달 수 있어요.\n\n폴더 옆 점 세 개를 누르면 하위 폴더를 만들거나 이름을 바꿀 수 있어요.\n폴더를 끌어서 다른 폴더에 놓으면 그 안으로 옮겨져요. 휴대폰에서는 길게 누른 뒤 끌어 주세요.',6e4),
    N('s-2','s-shop','주말 장보기','토요일 오전에 다녀오기\n- [x] 우유\n- [ ] 달걀 한 판\n- [ ] 찌개 재료\n  - [i] 두 사람이 먹을 만큼\n  - [ ] 대파\n  - [ ] 두부 두 모',3*H),
    N('s-3','s-meet','주간 회의','다음 주 일정 확인\n자료 초안은 수요일까지 공유\n궁금한 점 정리해서 가져가기',27*H),
    N('s-4','s-work','떠오른 생각','메모를 폴더별로 나누면 나중에 찾기 쉽다.',75*H)]};
 }
-const readBin=()=>{try{return clean({folders:[],notes:[],trash:JSON.parse(localStorage.getItem(BIN))}).trash}catch{return[]}}, stored=raw=>({...clean(JSON.parse(raw)),trash:readBin()});
-let S,binSaved=null,broken='',ui={folder:'all',sort:'updated'},cur=null,dirty=false,timer;
+const readBin=()=>{try{return clean({folders:[],notes:[],trash:JSON.parse(localStorage.getItem(BIN))}).trash}catch{return[]}}, readLocks=()=>{try{return cleanLocks(JSON.parse(localStorage.getItem(LOCKS)))}catch{return[]}}, stored=raw=>({...clean(JSON.parse(raw)),trash:readBin(),locks:readLocks()});
+let S,binSaved=null,locksSaved=null,broken='',ui={folder:'all',sort:'updated'},cur=null,dirty=false,timer;
 try{const raw=localStorage.getItem(KEY);
   if(raw){try{S=stored(raw)}catch{localStorage.setItem(KEY+'.broken-'+Date.now(),raw);broken='저장된 메모를 읽지 못했어요. 원본은 지우지 않고 따로 보관했어요.'}}
 }catch{broken='이 브라우저에서는 저장할 수 없어요. 창을 닫으면 메모가 사라져요.'}
 try{Object.assign(ui,JSON.parse(localStorage.getItem(UI))||{})}catch{}
-if(!S){S=seed();S.trash=readBin();try{localStorage.removeItem('simple-memo.sync')}catch{}} // 메모를 잃은 채로 동기화하면 지운 것으로 보이므로 처음부터 다시 받게 한다
+if(!S){S=seed();S.trash=readBin();S.locks=readLocks();try{localStorage.removeItem('simple-memo.sync')}catch{}} // 메모를 잃은 채로 동기화하면 지운 것으로 보이므로 처음부터 다시 받게 한다
 const folder=id=>S.folders.find(f=>f.id===id), note=id=>S.notes.find(n=>n.id===id);
 const kids=p=>S.folders.filter(f=>f.parent===p).sort((a,b)=>(a.order??Infinity)-(b.order??Infinity)||a.name.localeCompare(b.name,'ko',{numeric:true}));
 const under=id=>[id,...kids(id).flatMap(f=>under(f.id))];
 const path=id=>{const f=folder(id);return f?(f.parent?path(f.parent)+' / ':'')+f.name:'폴더 없음'};
-const flat=(p=null,d=0)=>kids(p).flatMap(f=>[[f,d],...flat(f.id,d+1)]);
+const flat=(p=null,d=0)=>kids(p).flatMap(f=>[[f,d],...(closedAt(f.id)?[]:flat(f.id,d+1))]);
+
+/* ---------- 폴더 암호 ---------- */
+// 암호를 건 폴더(하위 폴더 포함)의 메모는 저장하고 올리고 백업할 때 늘 암호문이다. 풀어 놓은 동안에만 메모리의 S.notes, S.trash에 원래 글이 있고,
+// 밖으로 나가는 모습은 모두 pack()을 거친다. 그래서 S를 그대로 JSON으로 만들지 말고 disk()나 pack()을 쓸 것.
+// 암호문은 body 자리에 'tj-lock:1:잠금id:글자들'로 둔다(제목, 글, 색, 크기가 모두 이 안에 있다). 예전 버전 기기도 body는 그대로 옮기므로 잃지 않는다.
+// S.locks: {id, folder, made, at, salt, iter, wrap} wrap은 폴더 열쇠를 암호로 싼 것. 메모보다 먼저 저장하고 먼저 올린다. 잃으면 메모를 열 수 없으므로 지우지 않는다.
+//   암호를 없앤 잠금은 {off:true, key}로 남겨, 나중에 다른 기기에서 온 암호문도 저절로 풀리게 한다. 암호를 바꾸면 wrap만 바뀐다
+// AES-SIV는 같은 글이면 같은 암호문이 나온다. 동기화가 바뀐 글만 알아보는 데 이 성질을 쓴다
+const SEALED='잠긴 메모',ITER=210000,IDLE=5*6e4,BLOB=/^tj-lock:1:([a-z0-9]+):([\w-]{22,})$/i;
+const keys=new Map(),packs=new Map(); // keys: 잠금 id -> 풀어 놓은 폴더 열쇠. packs: 메모 id -> 마지막 암호문 {src, lock, body}
+const b64=u=>{let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},unb64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const utf=t=>new TextEncoder().encode(t);
+function cleanLocks(L){
+  const t=v=>typeof v==='string'&&/^[\w-]+$/.test(v),out=new Map();
+  for(const l of Array.isArray(L)?L:[])if(l&&/^[a-z0-9]+$/i.test(l.id)&&/^[a-z0-9-]+$/i.test(l.folder)&&Number.isFinite(l.at)&&(l.off?t(l.key):t(l.salt)&&t(l.wrap)&&l.iter>=1e4&&l.iter<=1e7)&&!(out.get(l.id)?.at>=l.at))
+    out.set(l.id,{id:l.id,folder:l.folder,made:Number.isFinite(l.made)?l.made:l.at,at:l.at,...(l.off?{off:true,key:l.key}:{salt:l.salt,iter:l.iter,wrap:l.wrap})});
+  return[...out.values()];
+}
+const lockOn=id=>S.locks.filter(l=>l.folder===id&&!l.off).sort((a,b)=>b.made-a.made||(a.id<b.id?-1:1))[0];
+const above=id=>{const f=folder(id);return f?[f.id,...above(f.parent)]:[]}; // 가까운 폴더부터 맨 위까지
+const lockOf=id=>{for(const x of above(id)){const l=lockOn(x);if(l)return l}}; // 가장 가까운 폴더의 암호를 쓴다
+const lockFor=n=>{if(!S.locks.length)return;if(!n.trail||folder(n.folder))return lockOf(n.folder);for(const x of[...n.trail].reverse()){const l=lockOn(x.id);if(l)return l}};
+const closedAt=id=>S.locks.length?above(id).map(lockOn).filter(l=>l&&!keys.has(l.id)).at(-1):undefined; // 지금 막고 있는 가장 바깥 잠금
+const sealed=n=>n.body.startsWith('tj-lock:')&&BLOB.test(n.body),blobLock=n=>n.body.match(BLOB)[1];
+const shut=n=>{const c=n.trail&&!folder(n.folder)?null:closedAt(n.folder);if(c)return c;if(sealed(n)){const id=blobLock(n);return S.locks.find(l=>l.id===id)||{id,lost:true}}const l=S.locks.length&&lockFor(n);return l&&!keys.has(l.id)?l:null};
+const seen=()=>S.locks.length||S.notes.some(sealed)?S.notes.filter(n=>!shut(n)):S.notes; // 지금 볼 수 있는 메모. 검색, 태그, 캘린더, 링크 고르기는 모두 이것만 본다
+const guarded=id=>{const n=note(id)||S.trash.find(x=>x.id===id);return!!n&&(sealed(n)||!!lockFor(n))}; // 다른 메모에 이 메모의 제목을 적어 두면 안 된다
+const scrub=t=>S.locks.length&&t.includes('[[memo:')?t.replace(/\[\[memo:([A-Za-z0-9-]+)\|([^\]\n]*)\]\]/g,(x,id)=>guarded(id)?'[[memo:'+id+'|'+SEALED+']]':x):t;
+const inner=n=>JSON.stringify({t:n.title,b:n.body,...(n.fmt&&{f:n.fmt}),...(n.size&&{s:n.size})});
+function pack(n){ // 저장하거나 올릴 모습. 잠긴 폴더의 메모면 암호문이 된다
+  if(!S.locks.length||sealed(n))return n;
+  const l=lockFor(n),k=l&&keys.get(l.id);
+  if(!k){const b=scrub(n.body);return b===n.body?n:{...n,body:b}} // 열쇠가 없는데 잠긴 폴더에 든 글은 held()가 올리지 않고, 폴더를 열면 잠긴다
+  const src=inner(n);let c=packs.get(n.id);
+  if(c?.src!==src||c.lock!==l.id)packs.set(n.id,c={src,lock:l.id,body:'tj-lock:1:'+l.id+':'+b64(SIV.seal(k,utf(l.id),utf(src)))});
+  const{fmt,size,...rest}=n;return{...rest,title:SEALED,body:c.body};
+}
+const held=n=>{if(sealed(n))return false;const l=lockFor(n);return!!l&&!keys.has(l.id)};
+const disk=()=>({...S,notes:S.notes.map(pack),trash:S.trash.map(pack)});
+function freeze(n){const p=pack(n);if(p!==n){delete n.fmt;delete n.size;Object.assign(n,p)}return n} // 메모리의 메모를 그 자리에서 저장된 모습으로
+function thawOne(n){ // 열쇠가 있으면 그 자리에서 푼다
+  if(!sealed(n))return false;const id=blobLock(n),k=keys.get(id);if(!k)return false;
+  try{const x=JSON.parse(new TextDecoder().decode(SIV.open(k,utf(id),unb64(n.body.match(BLOB)[2]))));if(typeof x.t!=='string'||typeof x.b!=='string')return false;
+    const body=n.body,copy=n.title.endsWith(' (겹친 수정)')&&!x.t.endsWith(' (겹친 수정)');
+    n.title=copy?(x.t||'제목 없음')+' (겹친 수정)':x.t;n.body=x.b;delete n.fmt;delete n.size;Object.assign(n,packed(x.f));if(SIZES.includes(x.s))n.size=x.s;
+    if(!copy)packs.set(n.id,{src:inner(n),lock:id,body});return true}catch(e){console.warn('잠긴 메모를 풀지 못함',n.id);return false}
+}
+function thaw(){ // 풀 수 있는 것을 모두 푼다. S나 잠금이 바뀐 뒤에 부른다
+  for(const l of S.locks)if(l.off&&!keys.has(l.id))keys.set(l.id,unb64(l.key));
+  if(keys.size)for(const n of[...S.notes,...S.trash])thawOne(n);
+}
+function reseal(){ // 휴지통은 지운 때가 바뀌어야 다른 기기로 간다. 저장된 모습이 달라져야 할 것의 때를 조금 옮긴다
+  let any=false;const T=S.trash.map(n=>{if(sealed(n))return n;const l=lockFor(n),b=scrub(n.body);if(l?!keys.has(l.id)||packs.get(n.id)?.lock===l.id:b===n.body&&!packs.has(n.id))return n;any=true;if(!l)packs.delete(n.id);return{...n,body:l?n.body:b,trashed:n.trashed+1}});
+  if(any)S.trash=T;
+}
+async function kek(pass,salt,iter){
+  if(!globalThis.crypto?.subtle)throw Error('no-crypto');
+  const k=await crypto.subtle.importKey('raw',utf(pass.normalize('NFC')),'PBKDF2',false,['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-512',salt,iterations:iter},k,512));
+}
+async function wrapKey(key,pass,id){const salt=crypto.getRandomValues(new Uint8Array(16));return{salt:b64(salt),iter:ITER,wrap:b64(SIV.seal(await kek(pass,salt,ITER),utf('key:'+id),key))}}
+async function openKey(l,pass){const k=await kek(pass,unb64(l.salt),l.iter);try{return SIV.open(k,utf('key:'+l.id),unb64(l.wrap))}catch{return null}}
+const putLock=l=>S.locks=[...S.locks.filter(x=>x.id!==l.id),l];
+// 암호를 묻는 창. fields: [[id, 이름, 새 암호인지]], work가 돌려준 글은 오류로 보여 주고, 아니면 창을 닫고 done을 부른다
+function askPass(head,text,fields,ok,work,done){
+  const say=h('p',{role:'alert',id:'lockSay'}),go=h('button',{type:'submit',className:'main'},ok);
+  const ins=fields.map(([id,t,fresh])=>h('input',{id,type:'password',placeholder:t,'aria-label':t,autocomplete:fresh?'new-password':'off',maxLength:200}));
+  const eye=h('label',{className:'eye'},h('input',{type:'checkbox',onchange(){for(const i of ins)i.type=this.checked?'text':'password'}}),'암호 보기');
+  const form=h('form',{onsubmit:async e=>{e.preventDefault();if(go.disabled)return;const empty=ins.find(i=>!i.value);if(empty)return empty.focus();
+    go.disabled=true;say.textContent='확인하는 중';let bad;try{bad=await work(...ins.map(i=>i.value))}catch(e){console.warn('폴더 암호',e.message);bad='이 브라우저에서는 폴더 암호를 쓸 수 없어요.'}
+    go.disabled=false;if(!form.isConnected||!dlg.open)return;if(typeof bad==='string'){say.textContent=bad;ins[0].select();return}
+    dlg.close();done(bad)}},...ins,eye,say,h('div',{className:'end'},cancel(),go));
+  show(h('h2',{},head),...[].concat(text).map(t=>h('p',{},t)),form);ins[0].focus();
+}
+const WRONG='암호가 맞지 않아요.';
+function unlock(l,then,quit){ // 암호를 받아 폴더를 연다
+  if(l.lost){toast('이 메모의 암호 정보를 아직 받지 못했어요. 동기화가 끝난 뒤 다시 열어 주세요');return quit?.()}
+  let ok=false;
+  askPass('‘'+(folder(l.folder)?.name||SEALED)+'’ 열기','잠긴 폴더예요. 암호를 입력해 주세요.',[['lockPass','암호']],'열기',
+    async p=>await openKey(S.locks.find(x=>x.id===l.id)||l,p)||WRONG,key=>{ok=true;keys.set(l.id,key);used=Date.now();thaw();reseal();save();if(!cur)draw();then?.()});
+  if(quit)dlg.addEventListener('close',()=>setTimeout(()=>{if(!ok)quit()}),{once:true});
+}
+const inside=(id,then)=>{const l=closedAt(id);l?unlock(l,()=>inside(id,then)):then()}; // 겹겹이 잠겼으면 바깥부터 차례로 묻는다
+function newPass(a,b){return a.length<6?'암호는 6자 이상으로 정해 주세요.':a!==b?'암호 두 개가 서로 달라요.':null}
+function setLock(f){
+  askPass('‘'+f.name+'’에 암호 걸기',['이 폴더와 하위 폴더의 메모를 암호로 잠가요. 폴더 이름은 그대로 보여요.',h('b',{},'암호를 잊으면 아무도 되살릴 수 없어요. 꼭 따로 적어 두세요.')],[['lockNew','새 암호 (6자 이상)',true],['lockNew2','새 암호 한 번 더',true]],'암호 걸기',
+    async(a,b)=>{const bad=newPass(a,b);if(bad)return bad;const id=uid(),key=crypto.getRandomValues(new Uint8Array(64));return{key,lock:{id,folder:f.id,made:Date.now(),at:Date.now(),...await wrapKey(key,a,id)}}},
+    ({key,lock})=>{
+      const ids=new Set(under(f.id)),before=S.locks;for(const x of[...S.folders.filter(x=>ids.has(x.id)),...S.notes.filter(n=>ids.has(n.folder))])delete x.sample;
+      keys.set(lock.id,key);putLock(lock);const bin=S.trash;reseal();
+      if(!save()){S.locks=before;S.trash=bin;keys.delete(lock.id);packs.clear();save();draw();return toast('저장 공간이 모자라 암호를 걸지 못했어요')}
+      const hide=S.notes.filter(n=>ids.has(n.folder)).map(n=>n.id);for(const x of links.values())if(hide.includes(x.id))x.name=SEALED;
+      draw();toast('암호를 걸었어요. 5분 동안 쓰지 않으면 저절로 잠겨요',()=>closeLocks([lock.id]),'지금 잠그기')});
+}
+function changeLock(f,l){
+  askPass('‘'+f.name+'’ 암호 바꾸기','새 암호를 잊으면 아무도 되살릴 수 없어요. 꼭 따로 적어 두세요.',[['lockPass','지금 암호'],['lockNew','새 암호 (6자 이상)',true],['lockNew2','새 암호 한 번 더',true]],'바꾸기',
+    async(p,a,b)=>{const bad=newPass(a,b);if(bad)return bad;const key=await openKey(l,p);return key?wrapKey(key,a,l.id):WRONG},
+    w=>{putLock({...l,...w,at:Math.max(Date.now(),l.at+1)});if(save())toast('암호를 바꿨어요')});
+}
+function dropLock(f,l){
+  askPass('‘'+f.name+'’ 암호 없애기','암호 없이 볼 수 있게 되고, 메모도 암호화하지 않은 채로 저장돼요.',[['lockPass','지금 암호']],'암호 없애기',async p=>await openKey(l,p)||WRONG,
+    key=>{keys.set(l.id,key);thaw();putLock({id:l.id,folder:l.folder,made:l.made,at:Math.max(Date.now(),l.at+1),off:true,key:b64(key)});reseal();if(save())toast('암호를 없앴어요');draw()});
+}
+function wipeEditor(){shown=base=last=null;hist=[];at=0;spotText='';body.replaceChildren();$('title').value=''} // 닫은 메모의 글이 화면 뒤에 남지 않게
+function closeLocks(ids){ // 푼 폴더를 다시 잠근다. ids가 없으면 모두
+  ids=(ids||[...keys.keys()]).filter(id=>keys.has(id)&&!S.locks.find(l=>l.id===id)?.off);if(!ids.length)return;
+  if(cur&&note(cur)&&above(note(cur).folder).some(x=>ids.includes(lockOn(x)?.id))){if(composing)settle();close()}else flush();
+  if(dlg.open)dlg.close();$('toast').hidden=true;
+  for(const n of[...S.notes,...S.trash]){const l=lockFor(n);if(!l||ids.includes(l.id))freeze(n)} // 다른 메모의 링크에 남은 제목도 지운다
+  for(const id of ids)keys.delete(id);for(const[k,c]of packs)if(ids.includes(c.lock))packs.delete(k);
+  if(!cur){wipeEditor();draw()}else if(!composing)render(base);
+}
+const lockFolder=f=>closeLocks(under(f.id).map(x=>lockOn(x)?.id).filter(Boolean));
+let used=Date.now();for(const t of['pointerdown','keydown','wheel','touchmove','input'])addEventListener(t,()=>{used=Date.now()},{capture:true,passive:true});
+const idle=()=>{if(keys.size&&Date.now()-used>IDLE)closeLocks()};setInterval(idle,15e3);document.addEventListener('visibilitychange',idle);addEventListener('pageshow',idle);
 
 /* 휴지통. S.trash는 고칠 때마다 새 배열로 바꾼다(저장할지 알아채는 기준) */
 const bin=()=>S.trash.filter(n=>!note(n.id)).sort((a,b)=>b.trashed-a.trashed); // 다른 기기에서 고쳐서 되살아난 메모는 보이지 않는다
@@ -607,7 +728,8 @@ function save(){
   if(left)return false;
   clearTimeout(timer);dirty=false;
   try{
-    const{trash,...rest}=S,main=()=>localStorage.setItem(KEY,JSON.stringify(rest)),side=()=>{if(trash!==binSaved){localStorage.setItem(BIN,JSON.stringify(trash));binSaved=trash}};
+    const{trash,locks,...rest}=S,main=()=>localStorage.setItem(KEY,JSON.stringify({...rest,notes:rest.notes.map(pack)})),side=()=>{if(trash!==binSaved){localStorage.setItem(BIN,JSON.stringify(trash.map(pack)));binSaved=trash}};
+    if(locks!==locksSaved&&(locks.length||localStorage.getItem(LOCKS)!==null)){localStorage.setItem(LOCKS,JSON.stringify(locks));locksSaved=locks} // 열쇠를 잃으면 메모를 열 수 없으니 먼저 저장한다
     try{side();main()}catch{main();side()} // 자리가 모자라면 메모 쪽을 먼저 줄여 본다
     state('저장됨');if(!broken)$('warn').hidden=true;app.changed?.();return true}
   catch{state('저장 안 됨',true);warn('메모를 저장하지 못했어요. 저장 공간이 꽉 찼거나 막혀 있어요. 백업을 먼저 받아 두세요.');return false}
@@ -638,24 +760,27 @@ const group=t=>{const a=ago(t),d=new Date(t);return a<=0?'오늘':a===1?'어제'
 
 function treeEdges(){const t=$('tree'),c=$('side').classList;c.toggle('up',t.scrollTop>2);c.toggle('down',t.scrollHeight-t.clientHeight-t.scrollTop>2)}
 function drawTree(){
+  const V=seen();
   const row=(id,name,icon,d,count,f)=>{
-    const has=f&&kids(f.id).length;
-    return h('div',{className:'row'+(ui.folder===id?' on':''),style:'--d:'+d,'data-id':id},
+    const has=f&&count!==null&&kids(f.id).length;
+    return h('div',{className:'row'+(ui.folder===id?' on':'')+(/lock/.test(icon)?' guard':''),style:'--d:'+d,'data-id':id},
       has?h('button',{className:'icon tog','aria-expanded':String(f.open),'aria-label':name+(f.open?' 접기':' 펼치기'),onclick(){f.open=!f.open;save();drawTree()}},svg('chev')):h('span',{className:'blank'}),
       h('button',{className:'name','aria-current':ui.folder===id?'true':'false',onclick(){pick(id)}},svg(icon),h('span',{},name)),
-      h('small',{},String(count)),
+      h('small',{},count===null?'':String(count)),
       f?h('button',{className:'icon','aria-label':name+' 폴더 메뉴',onclick(){folderMenu(f)}},svg('more')):h('span',{className:'none'}));
   };
   const branch=(p,d,shut=false)=>h('ul',{hidden:shut},...kids(p).map(f=>{const ids=new Set(under(f.id));
-    return h('li',{},row(f.id,f.name,'folder',d,S.notes.filter(n=>ids.has(n.folder)).length,f),kids(f.id).length?branch(f.id,d+1,!f.open):null)}));
+    const l=lockOn(f.id),no=l&&!keys.has(l.id);
+    return h('li',{},row(f.id,f.name,l?no?'lock':'unlock':'folder',d,no?null:V.filter(n=>ids.has(n.folder)).length,f),!no&&kids(f.id).length?branch(f.id,d+1,!f.open):null)}));
   const loose=S.notes.filter(n=>!n.folder).length, y=$('tree').scrollTop;
-  $('tree').replaceChildren(row('all','전체 메모','all',0,S.notes.length),branch(null,0),...(loose||ui.folder==='none'?[row('none','폴더 없음','folder',0,loose)]:[]),h('div',{className:'binrow'},row('trash','휴지통','trash',0,bin().length)));
+  $('tree').replaceChildren(row('all','전체 메모','all',0,V.length),branch(null,0),...(loose||ui.folder==='none'?[row('none','폴더 없음','folder',0,loose)]:[]),h('div',{className:'binrow'},row('trash','휴지통','trash',0,bin().length)));
   $('tree').scrollTop=y;treeEdges();
 }
 function drawList(){
   const q=$('q').value.trim().toLowerCase(), by=ui.sort, inBin=ui.folder==='trash';
-  document.body.classList.toggle('bin',inBin);$('binBar').hidden=!inBin||!bin().length;if(inBin)return drawBin(q);
-  let ns=S.notes;
+  document.body.classList.toggle('bin',inBin);$('binBar').hidden=!inBin||!bin().length;$('lockBar').hidden=true;if(inBin)return drawBin(q);
+  const shutAt=ui.folder!=='all'&&ui.folder!=='none'&&closedAt(ui.folder),mine=!shutAt&&lockOf(ui.folder);$('lockBar').hidden=!mine;
+  let ns=S.locks.length?S.notes.filter(n=>!closedAt(n.folder)&&!(q&&shut(n))):S.notes; // 잠긴 폴더의 메모는 목록에 나오지 않는다. 폴더 밖에 떨어진 잠긴 메모만 제목 없이 보인다
   if(ui.folder==='none')ns=ns.filter(n=>!n.folder);
   else if(ui.folder!=='all'){const ids=new Set(under(ui.folder));ns=ns.filter(n=>ids.has(n.folder))}
   if(q)ns=ns.filter(n=>(n.title+'\n'+plain(n.body)).toLowerCase().includes(q));
@@ -664,11 +789,12 @@ function drawList(){
   $('where').textContent=ui.folder==='all'?'전체 메모':ui.folder==='none'?'폴더 없음':folder(ui.folder).name;
   $('sample').hidden=!S.notes.some(n=>n.sample);
   const out=[];let last;
+  if(shutAt){$('notes').replaceChildren(h('div',{className:'empty'},svg('lock'),h('strong',{},'잠긴 폴더예요'),'암호를 입력하면 안의 메모를 볼 수 있어요.',btn('암호 입력',()=>inside(ui.folder,draw),'main')));return}
   for(const n of ns){
     if(by!=='title'&&by!=='manual'){const g=group(n[by]);if(g!==last)out.push(h('h3',{},last=g))}
-    let text=plain(n.body).trim();
+    const no=shut(n);let text=no?'눌러서 암호를 입력하면 볼 수 있어요.':plain(n.body).trim();
     if(q){const i=text.toLowerCase().indexOf(q);if(i>40)text='…'+text.slice(i-20)}
-    out.push(h('button',{className:'card','data-id':n.id,onclick(){open(n.id)}},by==='manual'&&!q?h('span',{className:'grip','aria-hidden':'true'},svg('grip')):null,h('b',{},n.title||words(n.body).split('\n')[0]||'제목 없음'),
+    out.push(h('button',{className:'card','data-id':n.id,onclick(){open(n.id)}},by==='manual'&&!q?h('span',{className:'grip','aria-hidden':'true'},svg('grip')):null,h('b',{},no?SEALED:n.title||words(n.body).split('\n')[0]||'제목 없음'),
       text?h('p',{},text.slice(0,200).replace(/\s*\n+\s*/g,'  ')):null,
       h('small',{},h('span',{},fmt(by==='created'?n.created:n.updated)),h('span',{},path(n.folder)))));
   }
@@ -679,14 +805,15 @@ $('tree').addEventListener('scroll',treeEdges,{passive:true});new ResizeObserver
 function drawBin(q){
   $('where').textContent='휴지통';$('sample').hidden=true;$('notes').classList.remove('manual');
   const out=[];let last;
-  for(const n of bin().filter(n=>!q||(n.title+'\n'+plain(n.body)).toLowerCase().includes(q))){
-    const g=group(n.trashed),name=n.title||words(n.body).split('\n')[0]||'제목 없음';if(g!==last)out.push(h('h3',{},last=g));
-    out.push(h('div',{className:'card thrown','data-id':n.id,onclick(e){if(!e.target.closest('.back'))peek(n)}},h('button',{className:'open'},h('b',{},name)),h('p',{},plain(n.body).trim().slice(0,200).replace(/\s*\n+\s*/g,'  ')),
+  for(const n of bin().filter(n=>!q||!shut(n)&&(n.title+'\n'+plain(n.body)).toLowerCase().includes(q))){
+    const no=shut(n),g=group(n.trashed),name=no?SEALED:n.title||words(n.body).split('\n')[0]||'제목 없음';if(g!==last)out.push(h('h3',{},last=g));
+    out.push(h('div',{className:'card thrown','data-id':n.id,onclick(e){if(!e.target.closest('.back'))peek(n)}},h('button',{className:'open'},h('b',{},name)),h('p',{},no?'':plain(n.body).trim().slice(0,200).replace(/\s*\n+\s*/g,'  ')),
       h('small',{},h('span',{},fmt(n.trashed)+'에 지움'),h('span',{},n.trail.map(f=>f.name).join(' / ')||'폴더 없음')),h('button',{className:'back','aria-label':name+' 되살리기',onclick(){restore(n.id)}},svg('undo'),'되살리기')))}
   if(!out.length)out.push(h('div',{className:'empty'},h('strong',{},q?'찾는 메모가 없어요':'휴지통이 비어 있어요'),q?'다른 낱말로 검색해 보세요.':'지운 메모는 여기에 남아 있어서 언제든 되살릴 수 있어요.'));
   $('notes').replaceChildren(...out);
 }
 function peek(n){ // 지운 메모의 내용을 보여 준다
+  {const l=shut(n);if(l&&l.lost)n={...n,title:SEALED,body:'암호 정보를 아직 받지 못했어요.'};else if(l)return unlock(l,()=>{const x=S.trash.find(x=>x.id===n.id);if(x&&!shut(x))peek(x)})}
   show(h('h2',{tabIndex:-1,style:'outline:0'},n.title||'제목 없음'),h('div',{className:'peek',tabIndex:0},plain(n.body).trim()||'내용이 없어요.'),
     h('div',{className:'end'},btn('영구 삭제',()=>wipe([n]),'danger'),h('span',{style:'flex:1'}),btn('닫기',()=>dlg.close()),btn('되살리기',()=>{dlg.close();restore(n.id)},'main')));dlg.querySelector('h2').focus();
 }
@@ -694,16 +821,16 @@ function wipe(ns){
   show(h('h2',{},ns.length>1?'메모 '+ns.length+'개를 영구 삭제할까요?':'이 메모를 영구 삭제할까요?'),h('p',{},'영구 삭제하면 다시 되살릴 수 없어요.'+(app.syncing?.()?' 다른 기기의 휴지통에서도 사라져요.':'')),
     h('div',{className:'end'},cancel(),btn('영구 삭제',()=>{dlg.close();const ids=new Set(ns.map(n=>n.id));S.trash=S.trash.filter(n=>!ids.has(n.id));save();draw();toast('영구 삭제했어요')},'main danger')));
 }
-function draw(){if(ui.folder!=='trash'&&ui.folder!=='all'&&ui.folder!=='none'&&!folder(ui.folder))ui.folder='all';drawTree();drawList();if(calOn&&!cur)drawCal()}
+function draw(){if(ui.folder!=='trash'&&ui.folder!=='all'&&ui.folder!=='none'&&!folder(ui.folder))ui.folder='all';{const l=closedAt(ui.folder);if(l)ui.folder=l.folder}drawTree();drawList();if(calOn&&!cur)drawCal()}
 const drawer=on=>document.body.classList.toggle('drawer',on);
-function pick(id){ui.folder=id;saveUi();$('notes').scrollTop=0;draw();drawer(false)}
+function pick(id){ui.folder=id;saveUi();$('notes').scrollTop=0;draw();drawer(false);if(closedAt(id))inside(id,draw)}
 
 /* ---------- 캘린더 ---------- */
 // 메모에 적힌 할 일과 일정을 날짜별로 보여 주기만 한다. 누르면 그 메모의 그 줄로 간다
 let calOn=false,calAt={view:'month',date:''}; // calOn이면 편집 화면을 닫았을 때 목록 대신 캘린더로 돌아온다
 function dues(){ // from: 날짜가 있는 항목이 든 메모들, by: 날짜 -> 표시할 항목들(체크를 푼 메모 ui.calOff는 뺀다). 일정은 제 날짜, 할 일은 제 날짜와 들어 있는 구분선 날짜 중 늦은 쪽(이월한 할 일은 옮겨 간 날)
   const by=new Map(),from=new Set(),off=new Set(ui.calOff);
-  for(const n of S.notes){let day='';parse(n.body).forEach((l,i)=>{
+  for(const n of seen()){let day='';parse(n.body).forEach((l,i)=>{
     if(isRule(l.t[0])){day=dateOf(l);return}if(l.k!==1&&l.k!==2||bare(l))return;
     const own=dateOf(l)||'',plan=isPlan(l),date=plan||own>day?own:day,text=unlink(own?l.t.slice(1):l.t,linkName).trim();if(!date||!text)return;from.add(n);if(off.has(n.id)||ui.calHide?.includes(plan?'plan':'todo'))return;
     if(!by.has(date))by.set(date,[]);by.get(date).push({id:n.id,i,plan,at:atOf(l),done:l.k===2,rep:repOf(l),text,memo:linkName(linkChar(n.id))})})}
@@ -726,7 +853,7 @@ const dueIcon=x=>svg(x.plan?x.done?'plan':'page':x.done?'check':'ring'); // 일�
 const dueRow=x=>h('button',{className:'due'+(x.done?' fin':''),onclick(){jump(x)}},dueIcon(x),
   h('span',{},h('span',{},x.plan?h('time',{},clock(x.at)):null,x.text,...badge(x.rep)),h('small',{},x.memo)));
 function jump(x,hops){ // 메모를 열고 그 줄을 보여 준다. 편집 도구도 그 줄에 쓰인다
-  open(x.id,hops);unfold(x.i);const e=body.children[x.i];if(!e)return;
+  open(x.id,hops);if(cur!==x.id)return;unfold(x.i);const e=body.children[x.i];if(!e)return;
   body.scrollTop+=e.getBoundingClientRect().top-body.getBoundingClientRect().top-body.clientHeight/3;last={a:[x.i,base[x.i].t.length],b:[x.i,base[x.i].t.length]};marks();spotAt(x.i);stay();
 }
 function drawCal(){
@@ -1025,7 +1152,7 @@ let trail=[]; // 링크를 타고 온 길: [{id, top, sel}]
 function pickLink(){
   const at=sel()||last,here=cur;
   const q=h('input',{id:'linkFind',type:'search',placeholder:'메모 찾기','aria-label':'메모 찾기',autocomplete:'off'}),box=h('div',{className:'pick'});
-  const list=()=>{const w=q.value.trim().toLowerCase(),ns=S.notes.filter(n=>n.id!==here&&(n.title.trim()||words(n.body))&&(!w||(n.title+'\n'+plain(n.body)).toLowerCase().includes(w)))
+  const list=()=>{const w=q.value.trim().toLowerCase(),ns=seen().filter(n=>n.id!==here&&(n.title.trim()||words(n.body))&&(!w||(n.title+'\n'+plain(n.body)).toLowerCase().includes(w)))
       .sort((a,b)=>(w&&b.title.toLowerCase().includes(w))-(w&&a.title.toLowerCase().includes(w))||b.updated-a.updated);
     box.replaceChildren(...ns.slice(0,100).map(n=>h('button',{type:'button',onclick(){dlg.close();if(cur===here)putLink(n.id,at)}},h('b',{},linkName(linkChar(n.id))),h('small',{},path(n.folder)))));
     if(!ns.length)box.append(h('p',{style:'padding:8px'},w?'찾는 메모가 없어요.':'링크할 다른 메모가 아직 없어요.'))};
@@ -1343,7 +1470,7 @@ function putChip(c,at){
 // 줄마다 여러 개를 달 수 있고 줄 끝에 붙는다. 이름만 저장하므로 어디에도 달려 있지 않은 태그는 목록에서 저절로 사라진다
 const tagsOf=l=>[...l.t].filter(isTag).map(c=>links.get(c).tag),tagName=t=>t.normalize('NFC').replace(/[\[\]|#\s]+/g,' ').trim().slice(0,30).trim();
 function tagged(){ // 태그가 달린 모든 줄. 최근에 고친 메모부터
-  return[...S.notes].filter(n=>n.body.includes('[[tag:')).sort((a,b)=>b.updated-a.updated).flatMap(n=>{let day='';return parse(n.body).flatMap((l,i)=>{if(isRule(l.t[0]))day=dateOf(l);const tags=tagsOf(l);
+  return seen().filter(n=>n.body.includes('[[tag:')).sort((a,b)=>b.updated-a.updated).flatMap(n=>{let day='';return parse(n.body).flatMap((l,i)=>{if(isRule(l.t[0]))day=dateOf(l);const tags=tagsOf(l);
     return tags.length?[{id:n.id,i,l,tags,day,memo:linkName(linkChar(n.id))}]:[]})});
 }
 function countTags(X){const by=new Map();for(const x of X)for(const t of new Set(x.tags))by.set(t,(by.get(t)||0)+1);return[...by].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ko',{numeric:true}))}
@@ -1387,7 +1514,7 @@ function follow(id){
 function goBack(){
   let hop,rest=[...trail];while((hop=rest.pop())&&!note(hop.id));
   if(!hop)return close();
-  document.activeElement?.blur?.();open(hop.id,rest,true);body.scrollTop=hop.top;last=hop.sel;
+  document.activeElement?.blur?.();open(hop.id,rest,true);if(cur!==hop.id)return;body.scrollTop=hop.top;last=hop.sel;
 }
 function crumb(){
   trail=trail.filter(x=>note(x.id));const x=trail.at(-1),b=$('return');b.hidden=!x;
@@ -1478,10 +1605,11 @@ body.addEventListener('keydown',e=>{
 document.addEventListener('selectionchange',()=>{if(cur&&!composing)marks()});
 
 /* ---------- 편집 ---------- */
-const options=(sel,skip=new Set(),none='폴더 없음')=>[h('option',{value:'',selected:!sel},none),...flat().filter(([f])=>!skip.has(f.id)).map(([f,d])=>h('option',{value:f.id,selected:f.id===sel},'\u00a0\u00a0'.repeat(d)+f.name))];
+const options=(sel,skip=new Set(),none='폴더 없음')=>[h('option',{value:'',selected:!sel},none),...flat().filter(([f])=>!skip.has(f.id)).map(([f,d])=>h('option',{value:f.id,selected:f.id===sel},'\u00a0\u00a0'.repeat(d)+f.name+(closedAt(f.id)?' (잠김)':'')))];
 function fill(n){$('title').value=n.title;if(shown!==n.id||!base||encode(base)!==n.body||JSON.stringify(looks(base))!==JSON.stringify(n.fmt)){shown=n.id;composing=false;base=parse(n.body,n.fmt);if(spotted>=0&&base[spotted]?.t!==spotText)spotted=base.findIndex(l=>l.t===spotText);render(base);hist=[snap()];at=0}showSize(n);marks();$('folderOf').replaceChildren(...options(n.folder));$('when').textContent=fmt(n.created)+'에 만듦'}
 function open(id,hops=[],swap=false){
   const n=note(id);if(!n)return close();
+  {const l=shut(n);if(l)return unlock(l,()=>open(id,hops,swap),()=>{if(cur!==id&&location.hash==='#note-'+id)location.replace(cur?'#note-'+cur:calOn?'#calendar':'#list')})}
   if(cur&&cur!==id)leave();
   endCarry();trail=hops;crumb();cur=id;spotted=-1;opened.clear();closed.clear();shown=last=pal=pen[0]=pen[1]=row=caretRow=null;fill(n);state('저장됨');
   helpOn=false;$('home').hidden=$('cal').hidden=$('help').hidden=true;$('edit').hidden=false;lead();stay();
@@ -1513,6 +1641,7 @@ function typed(){
   dirty=true;state('저장 중');clearTimeout(timer);timer=setTimeout(save,300);
 }
 function newNote(){
+  if(folder(ui.folder)&&closedAt(ui.folder))return inside(ui.folder,newNote);
   const t=Date.now(),n={id:uid(),folder:folder(ui.folder)?ui.folder:null,title:'',body:'',created:t,updated:t};
   if(S.notes.some(x=>x.order!==undefined)){lineUp();n.order=Math.min(...S.notes.map(x=>x.order))-1}
   S.notes.push(n);if(ui.folder==='trash')ui.folder='all';$('q').value='';open(n.id);$('title').focus();
@@ -1541,10 +1670,16 @@ function addFolder(parent=null){
     ui.folder=f.id;saveUi();save();draw()});
 }
 function folderMenu(f){
+  const l=lockOn(f.id),no=l&&!keys.has(l.id);
   show(h('h2',{},f.name),h('div',{className:'items'},
-    btn('하위 폴더 만들기',()=>addFolder(f.id)),
+    no?btn('암호 입력하고 열기',()=>{ui.folder=f.id;inside(f.id,draw)}):null,
+    l&&!no?btn('지금 잠그기',()=>{dlg.close();lockFolder(f)}):null,
+    no?null:btn('하위 폴더 만들기',()=>addFolder(f.id)),
     btn('이름 바꾸기',()=>askName('폴더 이름 바꾸기',f.name,v=>{f.name=v;delete f.sample;save();draw()})),
     btn('다른 폴더로 옮기기',()=>moveFolder(f)),
+    !l&&!lockOf(f.id)?btn('암호 걸기',()=>setLock(f)):null,
+    l&&!no?btn('암호 바꾸기',()=>changeLock(f,l)):null,
+    l&&!no?btn('암호 없애기',()=>dropLock(f,l)):null,
     btn('폴더 삭제',()=>removeFolder(f),'danger')),h('div',{className:'end'},cancel()));
 }
 function seat(f,next){ // 같은 부모 안의 자리: next 폴더 바로 위, null이면 맨 아래. undefined면 순서를 정해 둔 곳에서는 맨 아래, 아니면 이름 순
@@ -1553,9 +1688,10 @@ function seat(f,next){ // 같은 부모 안의 자리: next 폴더 바로 위, n
   const at=g.findIndex(x=>x.id===next);g.splice(at<0?g.length:at,0,f);g.forEach((x,i)=>x.order=i);
 }
 function putFolder(f,to,next){ // to가 null이면 맨 위 단계
-  const from=f.parent,was=to&&folder(to).open,orders=new Map(S.folders.map(x=>[x.id,x.order]));
+  if(to&&closedAt(to))return inside(to,()=>{if(folder(f.id)&&folder(to))putFolder(folder(f.id),to,next)});
+  const from=f.parent,guard=!lockOn(f.id)&&lockOf(from),was=to&&folder(to).open,orders=new Map(S.folders.map(x=>[x.id,x.order]));
   f.parent=to;seat(f,next);if(to)folder(to).open=true;save();draw();
-  toast(to===from?f.name+' 폴더의 순서를 바꿨어요':to?f.name+' 폴더를 '+folder(to).name+' 안으로 옮겼어요':f.name+' 폴더를 맨 위 단계로 옮겼어요',()=>{
+  toast((to===from?f.name+' 폴더의 순서를 바꿨어요':to?f.name+' 폴더를 '+folder(to).name+' 안으로 옮겼어요':f.name+' 폴더를 맨 위 단계로 옮겼어요')+(guard&&!lockOf(to)?'. 이제 잠기지 않아요':''),()=>{
     const g=folder(f.id);if(!g)return;
     if(to&&folder(to))folder(to).open=was;
     g.parent=folder(from)&&!under(g.id).includes(from)?from:null;
@@ -1743,7 +1879,10 @@ const GUIDE=[
     {steps:['폴더 칸 위의 {addf}를 눌러 폴더를 만들어요. 폴더 없이 바로 메모를 써도 돼요.','폴더를 고르고, 목록 위의 연필 메모지 {memo}를 눌러 새 메모를 열어요.','제목과 내용을 적어요. 저장 단추는 없어요. 쓰는 동안 **저절로 저장**돼요.','왼쪽 위의 {list}를 누르면 목록으로 돌아가요. 메모를 다시 누르면 이어서 쓸 수 있어요.']},
     ['폴더 칸이 보이지 않으면 목록 왼쪽 위의 {menu}를 누르세요.','{panes}를 누르면 폴더와 메모를 나란히 보거나 폴더를 숨겨요.','처음에 들어 있는 예시 메모는 목록 위의 **예시 지우기**로 한 번에 지워요.']],
   ['폴더로 정리하기',
-    ['폴더 오른쪽의 {more}를 누르면 **하위 폴더 만들기, 이름 바꾸기, 다른 폴더로 옮기기, 폴더 삭제**를 할 수 있어요. {more}가 안 보이면 폴더를 먼저 눌러 고르세요.','{chev}를 누르면 하위 폴더를 접거나 펼쳐요.','폴더를 끌어 다른 폴더의 **가운데**에 놓으면 그 안으로 들어가고, 폴더와 폴더 **사이**에 놓으면 순서가 바뀌어요. 휴대폰과 태블릿에서는 길게 누른 뒤 끄세요.','폴더와 메모 사이의 경계선을 끌면 폭이 바뀌어요. 두 번 누르면 처음 폭으로 돌아가요.','메모를 다른 폴더로 옮기려면 메모를 열고 맨 위의 폴더 이름을 눌러 고르세요.']],
+    ['폴더 오른쪽의 {more}를 누르면 **하위 폴더 만들기, 이름 바꾸기, 다른 폴더로 옮기기, 암호 걸기, 폴더 삭제**를 할 수 있어요. {more}가 안 보이면 폴더를 먼저 눌러 고르세요.','{chev}를 누르면 하위 폴더를 접거나 펼쳐요.','폴더를 끌어 다른 폴더의 **가운데**에 놓으면 그 안으로 들어가고, 폴더와 폴더 **사이**에 놓으면 순서가 바뀌어요. 휴대폰과 태블릿에서는 길게 누른 뒤 끄세요.','폴더와 메모 사이의 경계선을 끌면 폭이 바뀌어요. 두 번 누르면 처음 폭으로 돌아가요.','메모를 다른 폴더로 옮기려면 메모를 열고 맨 위의 폴더 이름을 눌러 고르세요.']],
+  ['폴더에 암호 걸기','기본은 암호가 없어요. 남에게 보이고 싶지 않은 폴더에만 걸면 돼요.',
+    {steps:['폴더 오른쪽의 {more}를 누르고 **암호 걸기**를 골라요.','6자 이상의 암호를 두 번 적어요.','잠긴 폴더는 {lock}로 보여요. 폴더를 누르고 암호를 입력하면 열려요.']},
+    ['**암호를 잊으면 아무도 되살릴 수 없어요.** 로그인 비밀번호를 재설정해도 풀리지 않으니 꼭 따로 적어 두세요.','하위 폴더의 메모도 함께 잠겨요. 잠긴 동안에는 검색, 태그, 캘린더에 나오지 않아요.','**지금 잠그기**를 누르면 바로 잠겨요. 5분 동안 쓰지 않거나 앱을 새로 열어도 잠겨요.','메모의 제목과 내용은 암호화해서 저장하므로 서버를 관리하는 사람도 읽을 수 없어요. 폴더 이름은 그대로 보이니 비밀은 폴더 이름에 적지 마세요.','{more}에서 **암호 바꾸기**와 **암호 없애기**를 할 수 있어요. 지금 암호가 필요해요.','메모를 암호가 없는 폴더로 옮기면 잠기지 않아요. 암호를 걸기 전에 만들어 둔 백업에는 내용이 그대로 남아 있어요.','여러 기기에서 쓴다면 모든 기기에서 앱을 새로 열어 새 버전으로 바꾼 뒤에 암호를 거세요.']],
   ['메모 찾기와 순서 바꾸기',
     ['**메모 검색** 칸에 낱말을 적으면 고른 폴더 안에서 제목과 내용을 함께 찾아요. 모든 메모에서 찾으려면 **전체 메모**를 먼저 고르세요.','검색 칸 옆의 {tag}를 누르면 태그로 찾을 수 있어요.','정렬에서 수정한 순, 만든 순, 제목 순을 고를 수 있어요.','정렬을 **사용자 지정**으로 바꾸면 메모를 끌어서 순서를 마음대로 정할 수 있어요. 손잡이 {grip}를 끌거나, 메모를 길게 누른 뒤 끄세요.']],
   ['편집 단추 한눈에 보기','메모를 열면 제목 아래에 있는 단추들이에요. 먼저 바꿀 줄을 누른 다음 단추를 누르세요.',
@@ -1769,7 +1908,7 @@ const GUIDE=[
     ['메모를 열고 {trash}를 누르면 휴지통으로 가요.','폴더 목록 맨 아래의 **휴지통**에서 **되살리기**를 누르면 원래 폴더로 돌아와요. 폴더가 없어졌으면 다시 만들어 줘요.','지운 메모는 직접 비울 때까지 남아 있어요. **영구 삭제**나 **휴지통 비우기**를 하면 되살릴 수 없어요.']],
   ['로그인하고 여러 기기에서 쓰기','로그인하면 같은 계정을 쓰는 휴대폰, 태블릿, PC의 메모가 저절로 맞춰져요. 로그인 없이도 쓸 수 있지만, 그때는 메모가 지금 쓰는 기기에만 저장돼요.',
     {steps:['폴더 칸 아래의 **설정**에서 **로그인과 동기화**를 눌러요.','처음이면 **계정 만들기**를 눌러 이메일과 비밀번호를 정해요.','다른 기기에서도 같은 이메일로 로그인해요.']},
-    ['메모는 계정마다 따로 저장되고, 다른 사용자의 화면에는 나오지 않아요. 다만 서버를 관리하는 사람은 저장된 메모를 볼 수 있으니 비밀번호 같은 내용은 적지 마세요.','로그아웃하면 이 기기에서 내 메모가 보이지 않고, 다시 로그인하면 돌아와요. 함께 쓰는 기기에서는 꼭 로그아웃하세요.','비밀번호를 잊었으면 로그인 창에 이메일을 적고 **비밀번호 재설정**을 누르세요.','인터넷이 없어도 쓸 수 있어요. 연결되면 저절로 맞춰져요.','두 기기에서 같은 메모를 동시에 고치면 밀린 내용이 **(겹친 수정)** 메모로 남아요.']],
+    ['메모는 계정마다 따로 저장되고, 다른 사용자의 화면에는 나오지 않아요. 다만 서버를 관리하는 사람은 저장된 메모를 볼 수 있으니, 비밀 내용은 **암호를 건 폴더**에 적으세요.','로그아웃하면 이 기기에서 내 메모가 보이지 않고, 다시 로그인하면 돌아와요. 함께 쓰는 기기에서는 꼭 로그아웃하세요.','비밀번호를 잊었으면 로그인 창에 이메일을 적고 **비밀번호 재설정**을 누르세요.','인터넷이 없어도 쓸 수 있어요. 연결되면 저절로 맞춰져요.','두 기기에서 같은 메모를 동시에 고치면 밀린 내용이 **(겹친 수정)** 메모로 남아요.']],
   ['색 바꾸기와 백업',
     ['**설정**에서 폴더 배경, 선택한 폴더, 체크박스, 버튼의 색을 바꿀 수 있어요.','**백업과 가져오기**에서 모든 메모를 파일로 저장하거나 복사해 둘 수 있어요. 로그인하지 않고 쓴다면 가끔 백업해 두세요.','백업을 가져오면 지금 메모에 합쳐져요. 같은 메모는 더 최근 것이 남아요.']],
   ['바로가기 만들기','웹 주소로 쓰고 있다면 바로가기 아이콘을 만들어 앱처럼 열 수 있어요.',
@@ -1857,25 +1996,27 @@ let saver=null; // claude.ai 안에서는 전용 저장 기능, 파일로 열면
 if(window.claude?.use)window.claude.use('downloads').then(d=>{saver=d&&((filename,data)=>d.save({filename,data}))}).catch(()=>{});
 else saver=async(name,data)=>{const a=h('a',{href:URL.createObjectURL(new Blob([data],{type:'application/json'})),download:name});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)};
 function backup(){
-  flush();const data=JSON.stringify({...S,...(Object.keys(ui.look).length&&{look:ui.look})},null,1),d=new Date(),name='memo-backup-'+[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')+'.json';
+  flush();const data=JSON.stringify({...disk(),...(Object.keys(ui.look).length&&{look:ui.look})},null,1),d=new Date(),name='memo-backup-'+[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')+'.json';
   const paste=h('textarea',{id:'paste',rows:3,placeholder:'복사해 둔 백업을 붙여넣기','aria-label':'백업 붙여넣기'});
   show(h('h2',{},'백업과 가져오기'),h('p',{},app.syncing?.()?'메모는 이 기기와 동기화 계정에 저장돼요. 한쪽에서 지우면 다른 기기에서도 휴지통으로 가요. 가끔 백업해 두세요.':'메모는 지금 쓰는 이 기기의 브라우저에만 저장돼요. 브라우저 데이터를 지우면 함께 사라지니 가끔 백업해 두세요.'),
     h('div',{className:'items'},
       saver&&btn('백업 파일 저장',async()=>{try{await saver(name,data);dlg.close();toast('백업 파일을 만들었어요')}catch{dlg.close();toast('파일을 저장하지 못했어요. 백업 복사를 써 보세요.')}}),
       btn('백업 복사',async()=>{try{await navigator.clipboard.writeText(data);dlg.close();toast('백업을 복사했어요')}catch{paste.value=data;paste.focus();paste.select()}}),
       btn('백업 파일 가져오기',()=>{dlg.close();$('file').click()})),
-    h('p',{style:'margin-top:12px'},'가져오면 지금 메모에 합쳐지고, 같은 메모는 더 최근 것이 남아요.'),paste,
+    h('p',{style:'margin-top:12px'},'가져오면 지금 메모에 합쳐지고, 같은 메모는 더 최근 것이 남아요.'+(S.locks.some(l=>!l.off)?' 암호를 건 폴더의 메모는 잠긴 채로 백업돼요.':'')),paste,
     h('div',{className:'end'},btn('닫기',()=>dlg.close()),btn('붙여넣은 백업 합치기',()=>{if(paste.value.trim()){dlg.close();merge(paste.value)}else paste.focus()},'main')));
 }
 function merge(text){
   let d,look;try{const raw=JSON.parse(text);d=clean(raw);look=cleanLook(raw.look)}catch{return toast('TJ 메모 백업이 아니라서 가져오지 못했어요')}
   let add=0,upd=0;
+  for(const n of S.notes)freeze(n);
   dropSample(); // 예시와 id가 같은 메모를 고쳐 쓴 백업이 예시에 밀리지 않게
   for(const f of d.folders)if(!folder(f.id))S.folders.push(f);
-  for(const n of d.notes){const o=note(n.id);if(!o){S.notes.push(n);add++}else if(n.updated>o.updated){Object.assign(o,n);upd++}}
+  for(const n of d.notes){const o=note(n.id);if(!o){S.notes.push(n);add++}else if(n.updated>o.updated){delete o.fmt;delete o.size;Object.assign(o,n);upd++}}
   S.trash=[...S.trash,...d.trash.filter(n=>!S.trash.some(x=>x.id===n.id))].filter(n=>!note(n.id));
+  S.locks=cleanLocks([...S.locks,...d.locks]);
   if(!Object.keys(ui.look).length&&Object.keys(look).length){ui.look=look;paintLook();saveUi()} // 이 기기에서 고른 색이 있으면 그대로 둔다
-  S=clean(S);const ok=save();draw();if(ok)toast('메모 '+add+'개를 추가하고 '+upd+'개를 갱신했어요');
+  S=clean(S);thaw();reseal();const ok=save();draw();if(ok)toast('메모 '+add+'개를 추가하고 '+upd+'개를 갱신했어요');
 }
 
 /* ---------- 연결 ---------- */
@@ -1884,7 +2025,7 @@ $('calToday').onclick=()=>{calAt.date=today();turnCal()};for(const b of $('cal')
 $('manual').append(svg('help'),h('span',{className:'full'},'사용 설명서'),h('span',{className:'short'},'설명서'));$('manual').onclick=$('manual2').onclick=openHelp;$('helpBack').append(svg('list'));$('helpBack').onclick=closeHelp;$('backup').append(svg('disk'),h('span',{className:'full'},'백업과 가져오기'),h('span',{className:'short'},'백업'));$('settings').append(svg('gear'),'설정');$('settings').onclick=settings;$('panes').append(svg('panes'));$('menu').append(svg('menu'));$('findIcon').append(svg('find'));
 ;backTo();$('del').append(svg('trash'));
 $('addFolder').onclick=()=>addFolder();$('backup').onclick=backup;$('addNote').onclick=newNote;$('back').onclick=close;$('del').onclick=removeNote;
-$('menu').onclick=()=>drawer(true);$('shade').onclick=()=>drawer(false);$('clearSample').onclick=clearSample;$('emptyBin').onclick=()=>wipe(bin());
+$('menu').onclick=()=>drawer(true);$('shade').onclick=()=>drawer(false);$('clearSample').onclick=clearSample;$('lockNow').onclick=()=>{const l=lockOf(ui.folder);if(l)folder(l.folder)&&lockFolder(folder(l.folder))};$('emptyBin').onclick=()=>wipe(bin());
 $('q').oninput=drawList;$('sort').value=ui.sort;$('sort').onchange=e=>{if(e.target.value==='manual'&&lineUp(ui.sort))save();ui.sort=e.target.value;saveUi();drawList()};
 $('title').oninput=typed;$('check').append(svg('check'),h('span',{},'할 일'));$('link').append(svg('link'));$('link').onclick=pickLink;$('tag').append(svg('tag'));$('tag').onclick=pickTags;$('tagFind').append(svg('tag'));$('tagFind').onclick=()=>findTags();$('date').append(svg('date'));$('date').onclick=putDate;$('rule').append(svg('rule'));$('rule').onclick=putRule;$('return').onclick=goBack;$('desc').append(svg('desc'),h('span',{},'설명'));$('desc').onclick=toggleDesc;$('plan').append(svg('plan'),h('span',{},'일정'));$('plan').onclick=pickPlan;$('in').append(svg('in'));$('out').append(svg('out'));$('in').onclick=()=>indent(1);$('out').onclick=()=>indent(-1);
 $('color').onclick=()=>{pal=pal===0?null:0;palette()};$('mark').onclick=()=>{pal=pal===1?null:1;palette()};
@@ -1892,7 +2033,8 @@ $('fmt').onmousedown=$('pal').onmousedown=e=>e.preventDefault(); // 도구를 �
 $('sizes').onclick=()=>{pal=pal===2?null:2;palette()};$('repeat').append(svg('repeat'));$('repeat').onclick=pickRepeat;$('carry').append(svg('carry'));$('carry').onclick=startCarry;
 $('check').onclick=toggleList;$('smaller').onclick=()=>resize(-1);$('bigger').onclick=()=>resize(1);
 $('title').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();body.focus();place([0,0])}};
-$('folderOf').onchange=e=>{const n=note(cur);n.folder=e.target.value||null;delete n.sample;save()};
+$('folderOf').onchange=e=>{const id=cur,to=e.target.value||null,was=lockOf(note(cur).folder);e.target.value=note(cur).folder||'';
+  inside(to,()=>{const n=note(id);if(!n||cur!==id)return;n.folder=to;delete n.sample;$('folderOf').replaceChildren(...options(to));save();if(was&&!lockOf(to))toast('암호가 없는 폴더라서 이제 이 메모는 잠기지 않아요')})};
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)merge(await f.text())};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing&&!dlg.open){if(drag)endDrag(false);else if(pull)endPull(false);else if(haul)endHaul(false);else if(carry)endCarry();else if(cur)close();else if(helpOn)closeHelp();else if(calOn)closeCal();else drawer(false)}});
 addEventListener('hashchange',route);
@@ -1938,27 +2080,29 @@ for(const box of[$('notes'),body]){
 addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 addEventListener('storage',e=>{ // 다른 탭에서 바뀐 내용을 받아 온다
   if(e.key===UI&&e.newValue){try{ui.look=JSON.parse(e.newValue).look;paintLook()}catch{}return}
-  if(e.key===BIN){S.trash=binSaved=readBin();if(!cur)draw();return}
+  if(e.key===LOCKS){S.locks=locksSaved=readLocks();thaw();ousted();if(!cur)draw();return}
+  if(e.key===BIN){S.trash=binSaved=readBin();thaw();if(!cur)draw();return}
   if(e.key!==KEY||!e.newValue)return;
   endDrag(false);endPull(false);endCarry();
-  try{const mine=cur&&note(cur);S=stored(e.newValue);binSaved=S.trash;
+  try{const mine=cur&&note(cur);S=stored(e.newValue);binSaved=S.trash;locksSaved=S.locks;thaw();
     if(!cur)draw();
     else if(dirty||!note(cur)&&mine){const n=note(cur);n?Object.assign(n,mine):S.notes.push(mine)}
     else fill(note(cur))}catch{}
 });
 /* ---------- 동기화 연결부 ---------- */
 Object.defineProperty(app,'S',{get:()=>S});
-Object.assign(app,{ui,note,folder,uid,clean,blank,words,save,saveUi,paintLook,flush,toast,h,btn,show,dlg,
+const ousted=()=>{if(!cur||!note(cur)||!shut(note(cur)))return false;close();wipeEditor();toast('다른 곳에서 암호를 건 폴더예요. 암호를 입력하면 볼 수 있어요');return true}; // 보던 메모가 잠겼으면 닫는다
+Object.assign(app,{pack,held,freeze,thawOne,locks:cleanLocks,thaw(){thaw();reseal()},ui,note,folder,uid,clean,blank,words,save,saveUi,paintLook,flush,toast,h,btn,show,dlg,
   leave(){left=true;clearTimeout(timer)}, // 부른 뒤에는 반드시 화면을 새로 열어, 앞 계정의 메모가 메모리에도 남지 않게 한다
   unsaved:()=>dirty,editing:id=>cur===id,
   // 끌거나 창을 연 동안에는 아무것도 바꾸지 않고, 쓰고 있는 메모는 글자 조합과 저장이 끝난 뒤에 바꾼다
   busy:id=>id?id===cur&&(composing||dirty||!!carry||!!haul):!!(drag||pull||haul||dlg.open&&!dlg.querySelector('#sync,#syncRow')),
-  reload(){if(dirty)return;try{const s=stored(localStorage.getItem(KEY));if(JSON.stringify(s)===JSON.stringify(S))return;S=s;app.refresh({changed:new Set(['n-'+cur]),gone:new Set()})}catch{}},
+  reload(){if(dirty)return;try{const s=stored(localStorage.getItem(KEY));if(JSON.stringify(s)===JSON.stringify(disk()))return;S=s;thaw();app.refresh({changed:new Set(['n-'+cur]),gone:new Set()})}catch{}},
   dropSample(){ // 예시는 기기마다 들어 있으므로 올리지 않고 지운다. 고친 메모가 든 폴더와 열어 둔 메모는 남긴다
     if(![...S.notes,...S.folders].some(x=>x.sample))return;
     if(cur&&note(cur))delete note(cur).sample;dropSample();for(const x of[...S.notes,...S.folders])delete x.sample;save();if(!cur)draw()},
   refresh({changed,gone}){ // 다른 기기에서 온 내용을 화면에 보인다
-    if(!cur)return draw();
+    if(!cur)return draw();if(ousted())return;
     const n=note(cur);if(!n){endCarry();cur=null;stay();close();if(gone.size)toast('보고 있던 메모가 다른 기기에서 지워졌어요');return}
     if(changed.has('n-'+cur)&&!app.busy(cur)){const p=document.activeElement===body&&sel(),y=body.scrollTop;fill(n);body.scrollTop=y;
       if(p){const at=([i,o])=>{i=Math.min(i,base.length-1);return[i,Math.min(o,base[i].t.length)]};place(at(p.a),at(p.b))}}
@@ -1966,7 +2110,7 @@ Object.assign(app,{ui,note,folder,uid,clean,blank,words,save,saveUi,paintLook,fl
   }});
 if(broken)warn(broken);
 const was=ui.at&&Date.now()-ui.at.time<12e4?ui.at:null;
-paintLook();layout();draw();if(was?.cal&&location.hash!=='#calendar'){calOn=true;calAt=ui.cal?.date?{...ui.cal}:{view:'month',date:today()};backTo()}route();
+paintLook();layout();thaw();draw();if(was?.cal&&location.hash!=='#calendar'){calOn=true;calAt=ui.cal?.date?{...ui.cal}:{view:'month',date:today()};backTo()}route();
 if(!cur&&was&&note(was.note))open(was.note);
 if(was&&cur===was.note&&Array.isArray(was.trail)){trail=was.trail;crumb();stay()}
 if(was&&cur===was.note&&was.spot>=0&&body.children[was.spot]){unfold(was.spot);spotAt(was.spot);body.children[was.spot].scrollIntoView({block:'center'});stay()}

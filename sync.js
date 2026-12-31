@@ -1,7 +1,7 @@
 // 기기 간 동기화. 웹앱에서만 쓰고, 로그인해야 움직인다. 앱과는 window.memoApp으로만 이어진다.
 //
 // 메모의 원본은 늘 이 기기의 localStorage다. 서버(Firestore users/{uid}/items)에는 항목마다 문서 하나를 둔다.
-//   n-메모id, f-폴더id, t-메모id(휴지통에 있는 메모), order(메모 순서 전체), look(색)   문서: {v: 내용 JSON, rev: 고칠 때마다 +1, del: 지움, at: 서버 시각}
+//   k-잠금id(폴더 암호. 지우지 않는다), n-메모id, f-폴더id, t-메모id(휴지통에 있는 메모), order(메모 순서 전체), look(색)   문서: {v: 내용 JSON, rev: 고칠 때마다 +1, del: 지움, at: 서버 시각}
 // st.b에는 항목마다 마지막으로 맞춘 모습(rev, 글의 해시, 나머지 칸)을 적어 둔다. 그래서 이 기기에서 바뀐 것과
 // 다른 기기에서 바뀐 것을 구분할 수 있고, 글이 양쪽에서 바뀌었으면 밀린 쪽을 새 메모로 남긴다.
 // 올릴 때는 서버의 rev가 내가 아는 값일 때만 쓴다. 다르면 먼저 받아서 합친 뒤 다시 올린다.
@@ -9,7 +9,7 @@
 // 주인이 바뀌면 앞사람 것은 치우고(아직 못 올린 것이 있으면 따로 보관) 화면을 새로 연다. '계정별 보관' 참고.
 import CONFIG from './sync-config.js';
 const app = window.memoApp, {h, btn, show, dlg} = app;
-const KEY = 'simple-memo.v1', BIN = 'simple-memo.trash', STATE = 'simple-memo.sync', OWNER = 'simple-memo.who', BOX = 'simple-memo.box.', UI = 'simple-memo.ui', NEWS = 'simple-memo.news', MAX = 1e6, MIN = 6e4;
+const KEY = 'simple-memo.v1', BIN = 'simple-memo.trash', LOCKS = 'simple-memo.locks', STATE = 'simple-memo.sync', OWNER = 'simple-memo.who', BOX = 'simple-memo.box.', UI = 'simple-memo.ui', NEWS = 'simple-memo.news', MAX = 1e6, MIN = 6e4;
 
 /* ---------- 상태 ---------- */
 let F, auth, db, user = null, ready = false; // F: Firebase 함수들
@@ -24,34 +24,34 @@ const same = (a, b) => { const k = Object.keys(a), m = Object.keys(b); return k.
 
 /* ---------- 계정별 보관 ---------- */
 // OWNER: '계정 id|바뀐 표시'. 계정 id가 비면 로그인 없이 쓰는 메모다. 이 값이 없던 예전 버전에서는 STATE의 uid가 주인이다.
-// BOX + 주인 + '.m .t .s .l': 지금 화면에 없는 사람의 메모, 휴지통, 동기화 상태, 색
+// BOX + 주인 + '.m .t .s .l .k': 지금 화면에 없는 사람의 메모, 휴지통, 동기화 상태, 색, 폴더 암호
 const EMPTY = '{"v":1,"folders":[],"notes":[]}', NOBODY = 'none';
 const ownerNow = () => { const w = localStorage.getItem(OWNER); if (w !== null) return w.split('|')[0]; try { return JSON.parse(localStorage.getItem(STATE))?.uid || ''; } catch { return ''; } };
 const own = uid => localStorage.setItem(OWNER, uid + '|' + app.uid());
 const booted = ownerNow(); // 이 창이 메모리에 들고 있는 메모의 주인
 const boxed = who => localStorage.getItem(BOX + who + '.m') !== null;
 const uiNow = () => { try { return JSON.parse(localStorage.getItem(UI)) || {}; } catch { return {}; } };
-const PARTS = [['.m', KEY], ['.t', BIN], ['.s', STATE]];
+const PARTS = [['.m', KEY], ['.t', BIN], ['.s', STATE], ['.k', LOCKS]];
 function trade(to, {store = true, join = false} = {}) { // 기기의 메모를 to의 것으로 바꾼다. 자리가 모자라 실패하면 모두 되돌리고 던진다
-  const from = ownerNow(), a = BOX + (from || NOBODY), b = BOX + (to || NOBODY), keys = [OWNER, UI, ...PARTS.map(x => x[1]), ...['.m', '.t', '.s', '.l'].flatMap(x => [a + x, b + x])];
+  const from = ownerNow(), a = BOX + (from || NOBODY), b = BOX + (to || NOBODY), keys = [OWNER, UI, ...PARTS.map(x => x[1]), ...['.m', '.t', '.s', '.l', '.k'].flatMap(x => [a + x, b + x])];
   const before = new Map(keys.map(k => [k, localStorage.getItem(k)])), ui = uiNow(), look = ui.look || {};
   const set = (k, v) => v === null || v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, v);
   try {
     own(to); // 다른 창이 먼저 알고 저장을 멈추게 맨 앞에서 적는다
     for (const k of keys) if (k !== OWNER && k !== UI) set(k, null); // 자리를 비운 뒤에 옮긴다
     let next = PARTS.map(([x]) => before.get(b + x)), color = before.get(b + '.l');
-    if (join) { next = blend(next, before.get(KEY), before.get(BIN)); color ??= JSON.stringify(look); }
+    if (join) { next = blend(next, before.get(KEY), before.get(BIN), before.get(LOCKS)); color ??= JSON.stringify(look); }
     else if (store) { for (const [x, k] of PARTS) set(a + x, before.get(k)); set(a + '.l', JSON.stringify(look)); }
-    set(KEY, next[0] ?? EMPTY); set(BIN, next[1] ?? '[]'); if (to) set(STATE, next[2] ?? JSON.stringify(blankState(to)));
+    set(KEY, next[0] ?? EMPTY); set(BIN, next[1] ?? '[]'); set(LOCKS, next[3]); if (to) set(STATE, next[2] ?? JSON.stringify(blankState(to)));
     // 창 배치 같은 기기 설정만 남기고, 보던 폴더와 메모, 색은 사람을 따라간다
     const {folder, at, cal, calOff, ...keep} = ui; set(UI, JSON.stringify({...keep, folder: 'all', look: color ? JSON.parse(color) : {}}));
   } catch (e) { for (const k of keys) localStorage.removeItem(k); for (const [k, v] of before) if (v !== null) localStorage.setItem(k, v); throw e; }
 }
-function blend([m, t, s], mine, bin) { // 로그인 없이 쓴 메모를 그 계정의 것에 더한다
+function blend([m, t, s, k], mine, bin, locks) { // 로그인 없이 쓴 메모를 그 계정의 것에 더한다
   const a = JSON.parse(m || EMPTY), b = JSON.parse(mine || EMPTY), ids = new Set(a.notes.map(n => n.id)), dirs = new Set(a.folders.map(f => f.id));
   const trash = JSON.parse(t || '[]'), gone = new Set(trash.map(n => n.id)), real = x => !x.sample;
   a.folders.push(...b.folders.filter(f => real(f) && !dirs.has(f.id))); a.notes.push(...b.notes.filter(real).map(n => ids.has(n.id) ? {...n, id: app.uid()} : n));
-  return [JSON.stringify(a), JSON.stringify([...trash, ...JSON.parse(bin || '[]').filter(n => !gone.has(n.id))]), s];
+  return [JSON.stringify(a), JSON.stringify([...trash, ...JSON.parse(bin || '[]').filter(n => !gone.has(n.id))]), s, k || locks ? JSON.stringify(app.locks([...JSON.parse(k || '[]'), ...JSON.parse(locks || '[]')])) : null];
 }
 function reopen(news) { // 앞사람의 메모가 화면이나 메모리에 남지 않게 새로 연다
   app.leave(); halt(); document.documentElement.style.visibility = 'hidden';
@@ -99,14 +99,16 @@ const textOf = n => hash(JSON.stringify([n.title, n.body, Object.entries(n.fmt |
 // 가리키는 폴더가 아직 없거나 지워졌으면 화면에서는 '폴더 없음'이지만, 원래 자리를 want에 기억해 서버 값을 바꾸지 않는다
 const place = (key, id) => { if (id) { delete st.want[key]; return id; } return st.want[key] || null; };
 const shape = {
-  n: n => ({h: textOf(n), f: {folder: place('n-' + n.id, n.folder), size: n.size ?? null}}),
+  k: l => ({h: '', f: {at: l.at}}),
+  n: x => { const n = app.pack(x); return {h: textOf(n), f: {folder: place('n-' + n.id, n.folder), size: n.size ?? null}}; }, // 잠긴 폴더의 메모는 암호문으로 견주고 올린다
   f: f => ({h: '', f: {name: f.name, parent: place('f-' + f.id, f.parent), order: f.order ?? null}}),
   t: n => ({h: '', f: {trashed: n.trashed}}), // 휴지통의 메모는 고칠 수 없으니 지운 때만 견준다
 };
 const value = {
-  n: n => ({id: n.id, title: n.title, body: n.body, created: n.created, updated: n.updated, ...(n.fmt && {fmt: n.fmt}), ...(n.size && {size: n.size}), folder: place('n-' + n.id, n.folder)}),
+  k: l => l,
+  n: x => { const n = app.pack(x); return {id: n.id, title: n.title, body: n.body, created: n.created, updated: n.updated, ...(n.fmt && {fmt: n.fmt}), ...(n.size && {size: n.size}), folder: place('n-' + n.id, n.folder)}; },
   f: f => ({id: f.id, name: f.name, parent: place('f-' + f.id, f.parent), ...(f.order !== undefined && {order: f.order})}),
-  t: ({order, ...n}) => n,
+  t: x => { const {order, ...n} = app.pack(x); return n; },
 };
 const find = key => key[0] === 'n' ? app.note(key.slice(2)) : app.folder(key.slice(2));
 const maps = {
@@ -127,13 +129,13 @@ const isNew = n => !st.b['n-' + n.id] && app.blank(n); // 막 만든 빈 메모�
 
 function dirty() { // 이 기기에서 바뀌어 올려야 할 것
   const out = [], seen = new Set();
-  for (const [k, list] of [['f', app.S.folders], ['t', app.S.trash], ['n', app.S.notes]]) for (const x of list) {
+  for (const [k, list] of [['k', app.S.locks], ['f', app.S.folders], ['t', app.S.trash], ['n', app.S.notes]]) for (const x of list) {
     const key = k + '-' + x.id, b = st.b[key]; seen.add(key);
     if (x.sample || k === 'n' && isNew(x)) continue;
     const s = shape[k](x);
-    if (!b || b.del || b.h !== s.h || !same(b.f, s.f)) out.push({key, ...s, v: JSON.stringify(value[k](x))});
+    if (!b || b.del || b.h !== s.h || !same(b.f, s.f)) out.push({key, ...s, v: JSON.stringify(value[k](x)), hold: k === 'n' && app.held(x)}); // hold: 다른 기기에서 암호를 건 폴더에 여기서 쓴 글. 폴더를 열어 잠글 수 있을 때까지 올리지 않는다
   }
-  for (const [key, b] of Object.entries(st.b)) if (!maps[key] && !b.del && !seen.has(key)) out.push({key, del: true, v: ''});
+  for (const [key, b] of Object.entries(st.b)) if (!maps[key] && key[0] !== 'k' && !b.del && !seen.has(key)) out.push({key, del: true, v: ''});
   for (const [key, m] of Object.entries(maps)) { const now = m.get(); if (m.changed(now, st.b[key]?.f || {})) out.push({key, h: '', f: now, v: JSON.stringify(now)}); }
   return out;
 }
@@ -157,6 +159,10 @@ function take(key, r, note) { // 서버 문서 하나를 이 기기의 것과 �
     }
     st.b[key] = {r: r.rev, h: '', f: theirs}; if (!same(out, mine)) { m.set(out); note.any = true; }
     return;
+  }
+  if (key.startsWith('k-')) { // 폴더 암호. 나중에 바꾼 것이 남는다
+    if (r.del) return; const l = app.locks([JSON.parse(r.v)])[0], old = app.S.locks.find(x => x.id === key.slice(2)); if (!l || l.id !== key.slice(2)) throw Error('형식이 다름');
+    st.b[key] = {r: r.rev, h: '', f: {at: l.at}}; if (!old || l.at > old.at) { app.S.locks = [...app.S.locks.filter(x => x !== old), l]; note.any = true; } return;
   }
   if (key[0] === 't') { // 휴지통
     const id = key.slice(2), old = app.S.trash.find(n => n.id === id), rest = app.S.trash.filter(n => n !== old);
@@ -185,6 +191,7 @@ function take(key, r, note) { // 서버 문서 하나를 이 기기의 것과 �
     app.S[list].push(item); st.want[key] = item[at] || undefined; note.changed.add(key); note.any = true;
     return;
   }
+  if (k === 'n') app.freeze(mine); // 저장된 모습끼리 합친다. 다 합친 뒤 apply가 다시 푼다
   const s = shape[k](mine), base = b && !b.del ? b : null;
   let wins = true; // 저쪽 글을 쓸지
   if (s.h === theirs.h) { if (k === 'n') mine.updated = Math.max(mine.updated, item.updated); }
@@ -202,7 +209,7 @@ function take(key, r, note) { // 서버 문서 하나를 이 기기의 것과 �
 let copies = new Map(); // 양쪽에서 계속 같이 고칠 때 사본이 쌓이지 않게, 방금 만든 사본에 글이 더해지기만 했으면 이어서 쓴다
 const grew = (a, b) => { if (b.length < a.length) return false; let i = 0, j = 0; while (i < a.length && a[i] === b[i]) i++; while (j < a.length - i && a.at(-1 - j) === b.at(-1 - j)) j++; return i + j === a.length; };
 function keep(lost, mine, wins, note) {
-  if (app.blank(lost)) return;
+  lost = {...lost}; app.thawOne(lost); if (app.blank(lost)) return;
   const c = copies.get(mine.id + wins), old = c && app.note(c.id);
   if (old && Date.now() - c.at < 10 * MIN && textOf(old) === c.h && grew(old.body, lost.body)) { put(old, lost, ['body', 'fmt', 'updated']); c.h = textOf(old); c.at = Date.now(); note.changed.add('n-' + old.id); return; }
   const n = {id: app.uid(), folder: mine.folder, title: ((lost.title || app.words(lost.body).split('\n')[0] || '제목 없음').slice(0, 180) + ' (겹친 수정)'), body: lost.body, created: Date.now(), updated: lost.updated};
@@ -221,13 +228,14 @@ function settle() { // 폴더 자리를 맞춘다. 없는 폴더를 가리키면
 function apply() { // 기다리는 것을 합친다. 지금 쓰고 있는 메모는 손이 멈춘 뒤에
   clearTimeout(retry); if (!live || !pending.size) return true;
   const note = {changed: new Set(), gone: new Set(), any: false, copy: false};
-  if (!app.busy()) for (const kind of ['f', 't', 'n', '']) for (const [key, r] of [...pending]) {
+  if (!app.busy()) for (const kind of ['k', 'f', 't', 'n', '']) for (const [key, r] of [...pending]) {
     if (kind ? !key.startsWith(kind + '-') : !maps[key]) continue;
     if (key[0] === 'n' && app.busy(key.slice(2))) continue;
     pending.delete(key);
     try { take(key, r, note); } catch (e) { console.warn('동기화: 읽지 못한 항목', key, e); }
   }
-  if (note.any) { settle(); const ok = app.save(); app.refresh(note); if (ok) persist(); if (note.copy) app.toast('두 기기에서 함께 고친 메모가 있어요. 밀린 내용은 "(겹친 수정)" 메모로 남겼어요.'); }
+  if (note.any) settle(); app.thaw();
+  if (note.any) { const ok = app.save(); app.refresh(note); if (ok) persist(); if (note.copy) app.toast('두 기기에서 함께 고친 메모가 있어요. 밀린 내용은 "(겹친 수정)" 메모로 남겼어요.'); }
   else if (!app.unsaved()) persist();
   if (pending.size) retry = setTimeout(() => { if (apply()) soon(0); }, 500);
   return !pending.size;
@@ -254,10 +262,10 @@ async function push() {
   try {
     for (let i = 0; i < 20; i++) {
       if (app.unsaved() && !app.save()) break; // 이 기기에 저장된 것만 올린다
-      let list = dirty().filter(x => !pending.has(x.key));
+      let list = dirty().filter(x => !x.hold && !pending.has(x.key));
       const fit = list.filter(x => x.v.length < MAX / 3 || new Blob([x.v]).size < MAX); if (fit.length < list.length) big = true; list = fit;
       left = list.length; paint(); if (!list.length) break;
-      for (const part of [list.filter(x => x.key[0] === 'f'), list.filter(x => x.key.startsWith('t-') && !x.del), list.filter(x => x.key.startsWith('n-')), list.filter(x => x.key.startsWith('t-') && x.del), list.filter(x => maps[x.key])]) {
+      for (const part of [list.filter(x => x.key.startsWith('k-')), list.filter(x => x.key[0] === 'f'), list.filter(x => x.key.startsWith('t-') && !x.del), list.filter(x => x.key.startsWith('n-')), list.filter(x => x.key.startsWith('t-') && x.del), list.filter(x => maps[x.key])]) {
         const q = [...part], errors = [];
         await Promise.all(Array.from({length: 6}, async () => { for (let x; !errors.length && (x = q.shift());) try { await pushOne(x, mine); left--; } catch (e) { errors.push(e); } }));
         if (mine !== run || !live) return;
@@ -287,7 +295,7 @@ function begin() { // 창이 여럿이면 지금 보는 창 하나만 맡는다
   if (!user || live || !settleOwner()) return; const mine = ++run;
   const go = () => {
     if (mine !== run) return; if (ownerNow() !== booted) return reopen(); live = true; synced = false; pending = new Map(); wait = 2e3;
-    app.reload(); st = load(user.uid); app.dropSample(); persist(); listen(); paint();
+    app.reload(); st = load(user.uid); for (const key of Object.keys(st.b)) if (key.startsWith('k-') && !app.S.locks.some(l => l.id === key.slice(2))) { delete st.b[key]; st.cursor = 0; } app.dropSample(); persist(); listen(); paint();
   };
   if (!navigator.locks) return go();
   navigator.locks.request('memo-sync', {steal: true}, () => new Promise(done => { release = done; go(); if (mine !== run) done(); })).catch(() => { if (mine === run) { halt(); paint(); } });
@@ -342,7 +350,7 @@ function panel(joining = false) {
 
 /* ---------- 연결 ---------- */
 app.changed = () => soon();
-addEventListener('storage', e => { if (e.key === KEY || e.key === BIN || e.key === 'simple-memo.ui') soon(); });
+addEventListener('storage', e => { if (e.key === KEY || e.key === BIN || e.key === LOCKS || e.key === 'simple-memo.ui') soon(); });
 addEventListener('online', () => { paint(); wait = 2e3; soon(0); }); addEventListener('offline', paint);
 let hidden = 0;
 document.addEventListener('visibilitychange', async () => {
