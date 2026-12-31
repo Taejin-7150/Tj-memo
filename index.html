@@ -103,9 +103,11 @@ select{height:44px;border:1px solid var(--line);border-radius:10px;background:va
 .card{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .card.lift{opacity:.35}
 .grip{position:absolute;top:4px;right:0;width:40px;height:40px;display:grid;place-items:center;color:var(--soft);cursor:grab;touch-action:none}
-.manual .card b{padding-right:32px}
+.manual .card .head{padding-right:32px}
 #slot{position:fixed;z-index:9;height:3px;border-radius:2px;background:var(--ink);pointer-events:none}
 .card:hover{background:color-mix(in srgb,var(--tint) 22%,transparent)}
+.card .head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.card .head b:not(:last-child){max-width:calc(100% - 84px)}
+.card .in{max-width:100%;padding:2px 9px;border-radius:7px;background:light-dark(color-mix(in srgb,var(--tint) 50%,var(--paper)),var(--pad-on));color:light-dark(var(--ink),var(--on-ink));font-size:13px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
 .card b{display:block;font-size:17px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card p{margin:2px 0 6px;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .card small{font-size:14px;color:var(--soft);display:flex;gap:12px}
@@ -453,7 +455,7 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
  .ipad .row button,.ipad #side footer button{min-height:50px}.ipad .row small{font-size:16px}
  .ipad .top{padding:18px 28px 10px}.ipad .top h2{font-size:34px}.ipad .tools{padding:4px 28px 12px}.ipad .find input{height:48px}.ipad .tools select{height:50px;padding:0 12px}
  .ipad .note-bar{margin-inline:28px;font-size:16px}.ipad #notes{padding-inline:16px}.ipad #notes h3{font-size:16px}
- .ipad .card{padding:15px 12px}.ipad .card b{font-size:20px}.ipad .card p{margin:3px 0 8px}.ipad .card small{font-size:16px}
+ .ipad .card{padding:15px 12px}.ipad .card b{font-size:20px}.ipad .card p{margin:3px 0 8px}.ipad .card small,.ipad .card .in{font-size:16px}
  .ipad #addNote{width:52px;height:52px}.ipad #addNote svg{width:46px;height:46px}
  .ipad .bar{padding:10px 20px}.ipad .bar select{height:48px;flex-basis:300px}.ipad #state{font-size:16px}
  .ipad .sheet{padding:24px 36px 0 72px}.ipad .page{padding-top:8px}.ipad .sheet::before{left:54px}
@@ -469,7 +471,7 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
 .pc{--sheet:100vw}
 .pc .top h2{flex:0 1 auto}.pc .top{gap:12px}
 .pc .find{flex:0 1 460px}.pc .note-bar{justify-content:flex-start}
-.pc .manual .card{padding-left:44px}.pc .manual .card b{padding-right:0}.pc .grip{left:2px;right:auto;top:3px}
+.pc .manual .card{padding-left:44px}.pc .manual .card .head{padding-right:0}.pc .grip{left:2px;right:auto;top:3px}
 .pc .row:not(.on):hover{background:color-mix(in srgb,var(--pad-ink) 7%,transparent)}
 .pc #paper,.pc #del{order:1}.pc #state{order:2;margin-left:4px}
 .pc .sheet{padding-right:12px}.pc #body{padding-right:12px}
@@ -616,6 +618,7 @@ const folder=id=>S.folders.find(f=>f.id===id), note=id=>S.notes.find(n=>n.id===i
 const kids=p=>S.folders.filter(f=>f.parent===p).sort((a,b)=>(a.order??Infinity)-(b.order??Infinity)||a.name.localeCompare(b.name,'ko',{numeric:true}));
 const under=id=>[id,...kids(id).flatMap(f=>under(f.id))];
 const path=id=>{const f=folder(id);return f?(f.parent?path(f.parent)+' / ':'')+f.name:'폴더 없음'};
+const way=(id,from)=>{const f=folder(id);return(f.parent&&f.parent!==from?way(f.parent,from)+' / ':'')+f.name}; // from 폴더에서 id 폴더까지의 경로
 const flat=(p=null,d=0)=>kids(p).flatMap(f=>[[f,d],...(closedAt(f.id)?[]:flat(f.id,d+1))]);
 
 /* ---------- 폴더 암호 ---------- */
@@ -819,9 +822,10 @@ function drawList(){
     if(by!=='title'&&by!=='manual'){const g=group(n[by]);if(g!==last)out.push(h('h3',{},last=g))}
     const no=shut(n);let text=no?'눌러서 암호를 입력하면 볼 수 있어요.':plain(n.body).trim();
     if(q){const i=text.toLowerCase().indexOf(q);if(i>40)text='…'+text.slice(i-20)}
-    out.push(h('button',{className:'card','data-id':n.id,onclick(){open(n.id)}},by==='manual'&&!q?h('span',{className:'grip','aria-hidden':'true'},svg('grip')):null,h('b',{},no?SEALED:n.title||words(n.body).split('\n')[0]||'제목 없음'),
+    out.push(h('button',{className:'card','data-id':n.id,onclick(){open(n.id)}},by==='manual'&&!q?h('span',{className:'grip','aria-hidden':'true'},svg('grip')):null,h('span',{className:'head'},h('b',{},no?SEALED:n.title||words(n.body).split('\n')[0]||'제목 없음'),
+        n.folder!==ui.folder&&folder(n.folder)?h('span',{className:'in'},way(n.folder,ui.folder)):null), // 고른 폴더에 바로 든 메모는 제목만, 그 아래 폴더의 메모는 거기까지의 경로를 붙인다
       text?h('p',{},text.slice(0,200).replace(/\s*\n+\s*/g,'  ')):null,
-      h('small',{},h('span',{},fmt(by==='created'?n.created:n.updated)),h('span',{},path(n.folder)))));
+      h('small',{},h('span',{},fmt(by==='created'?n.created:n.updated)))));
   }
   if(!ns.length)out.push(h('div',{className:'empty'},h('strong',{},q?'찾는 메모가 없어요':'아직 메모가 없어요'),q?'다른 낱말로 검색해 보세요.':'오른쪽 위의 연필 메모지를 눌러 첫 메모를 적어 보세요.'));
   $('notes').replaceChildren(...out);
@@ -1947,7 +1951,7 @@ const GUIDE=[
     {steps:['폴더 칸 위의 {addf}를 눌러 폴더를 만들어요. 폴더 없이 바로 메모를 써도 돼요.','폴더를 고르고, 목록 위의 연필 메모지 {memo}를 눌러 새 메모를 열어요.','제목과 내용을 적어요. 저장 단추는 없어요. 쓰는 동안 **저절로 저장**돼요.','왼쪽 위의 {list}를 누르면 목록으로 돌아가요. 메모를 다시 누르면 이어서 쓸 수 있어요.']},
     ['폴더 칸이 보이지 않으면 목록 왼쪽 위의 {menu}를 누르세요.','{panes}를 누르면 폴더와 메모를 나란히 보거나 폴더를 숨겨요.','처음에 들어 있는 예시 메모는 목록 위의 **예시 지우기**로 한 번에 지워요.']],
   ['폴더로 정리하기',
-    ['폴더 오른쪽의 {more}를 누르면 **하위 폴더 만들기, 이름 바꾸기, 다른 폴더로 옮기기, 암호 걸기, 폴더 삭제**를 할 수 있어요. {more}가 안 보이면 폴더를 먼저 눌러 고르세요.','{chev}를 누르면 하위 폴더를 접거나 펼쳐요.','폴더를 끌어 다른 폴더의 **가운데**에 놓으면 그 안으로 들어가고, 폴더와 폴더 **사이**에 놓으면 순서가 바뀌어요. 휴대폰과 태블릿에서는 길게 누른 뒤 끄세요.','폴더와 메모 사이의 경계선을 끌면 폭이 바뀌어요. 두 번 누르면 처음 폭으로 돌아가요.'],
+    ['폴더 오른쪽의 {more}를 누르면 **하위 폴더 만들기, 이름 바꾸기, 다른 폴더로 옮기기, 암호 걸기, 폴더 삭제**를 할 수 있어요. {more}가 안 보이면 폴더를 먼저 눌러 고르세요.','{chev}를 누르면 하위 폴더를 접거나 펼쳐요.','폴더를 고르면 하위 폴더의 메모도 함께 나와요. 하위 폴더의 메모에는 제목 오른쪽에 **색이 있는 폴더 이름**이 붙고, 고른 폴더에 바로 든 메모에는 붙지 않아요. 폴더가 여러 단계면 **회의록 / 2027년**처럼 경로를 모두 보여 줘요. **전체 메모**에서는 폴더에 든 메모마다 붙어요.','폴더를 끌어 다른 폴더의 **가운데**에 놓으면 그 안으로 들어가고, 폴더와 폴더 **사이**에 놓으면 순서가 바뀌어요. 휴대폰과 태블릿에서는 길게 누른 뒤 끄세요.','폴더와 메모 사이의 경계선을 끌면 폭이 바뀌어요. 두 번 누르면 처음 폭으로 돌아가요.'],
     '**메모를 다른 폴더로 옮기기**',
     {steps:['메모 목록에서 옮길 메모를 **길게 눌러요**. PC에서는 기다리지 않고 바로 끌면 돼요.','그대로 끌어서 폴더 위에 놓아요. 폴더 칸이 안 보이면 **화면 왼쪽 끝**으로 끌고 가세요. 폴더가 열려요.']},
     ['접힌 폴더 위에 잠시 머물면 하위 폴더가 펼쳐져요.','폴더 밖으로 꺼내려면 맨 위의 **폴더에서 빼기**나 **폴더 없음** 위에 놓으세요.','잘못 옮겼으면 아래에 잠깐 나오는 **되돌리기**를 누르세요.','메모를 열고 맨 위의 폴더 이름을 눌러 골라도 옮겨져요.']],
