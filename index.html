@@ -580,7 +580,9 @@ function restore(id){ // 있던 폴더로 되돌리고, 폴더가 지워졌으�
   const{trashed,trail,...rest}=n;S.notes.push({...rest,folder:up});S.trash=S.trash.filter(x=>x!==n);save();if(!cur)draw();else if(!composing)render(base=model()); // 열어 둔 메모의 링크도 다시 살아난다
   toast('메모를 '+(up?'‘'+folder(up).name+'’ 폴더로 ':'')+'되살렸어요',()=>open(id),'열기');
 }
+let left=false; // 다른 계정의 메모로 바꾸는 중. 화면에 남은 앞 계정의 메모를 더는 저장하지 않는다
 function save(){
+  if(left)return false;
   clearTimeout(timer);dirty=false;
   try{
     const{trash,...rest}=S,main=()=>localStorage.setItem(KEY,JSON.stringify(rest)),side=()=>{if(trash!==binSaved){localStorage.setItem(BIN,JSON.stringify(trash));binSaved=trash}};
@@ -600,7 +602,7 @@ function moveNote(id,next){ // next 메모 바로 위로, 없으면 지금 목�
   const at=next?rest.findIndex(x=>x.id===next):rest.findIndex(x=>x.id===shown.at(-1))+1;
   rest.splice(at,0,n);rest.forEach((x,i)=>x.order=i);save();drawList();
 }
-const saveUi=()=>{try{localStorage.setItem(UI,JSON.stringify(ui))}catch{}app.changed?.()};
+const saveUi=()=>{if(left)return;try{localStorage.setItem(UI,JSON.stringify(ui))}catch{}app.changed?.()};
 const state=(t,bad)=>{$('state').textContent=t;$('state').className=bad?'bad':''};
 const warn=t=>{$('warn').textContent=t;$('warn').hidden=false};
 const flush=()=>{if(dirty)save();if(cur)stay()};
@@ -1860,6 +1862,7 @@ addEventListener('storage',e=>{ // 다른 탭에서 바뀐 내용을 받아 온�
 /* ---------- 동기화 연결부 ---------- */
 Object.defineProperty(app,'S',{get:()=>S});
 Object.assign(app,{ui,note,folder,uid,clean,blank,words,save,saveUi,paintLook,flush,toast,h,btn,show,dlg,
+  leave(){left=true;clearTimeout(timer)}, // 부른 뒤에는 반드시 화면을 새로 열어, 앞 계정의 메모가 메모리에도 남지 않게 한다
   unsaved:()=>dirty,editing:id=>cur===id,
   // 끌거나 창을 연 동안에는 아무것도 바꾸지 않고, 쓰고 있는 메모는 글자 조합과 저장이 끝난 뒤에 바꾼다
   busy:id=>id?id===cur&&(composing||dirty||!!carry||!!haul):!!(drag||pull||haul||dlg.open&&!dlg.querySelector('#sync,#syncRow')),

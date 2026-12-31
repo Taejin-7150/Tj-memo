@@ -5,9 +5,11 @@
 // st.b에는 항목마다 마지막으로 맞춘 모습(rev, 글의 해시, 나머지 칸)을 적어 둔다. 그래서 이 기기에서 바뀐 것과
 // 다른 기기에서 바뀐 것을 구분할 수 있고, 글이 양쪽에서 바뀌었으면 밀린 쪽을 새 메모로 남긴다.
 // 올릴 때는 서버의 rev가 내가 아는 값일 때만 쓴다. 다르면 먼저 받아서 합친 뒤 다시 올린다.
+// 한 기기를 여러 사람이 함께 써도 서로의 메모가 섞이거나 보이지 않게, 기기의 메모에는 주인(OWNER)이 있다.
+// 주인이 바뀌면 앞사람 것은 치우고(아직 못 올린 것이 있으면 따로 보관) 화면을 새로 연다. '계정별 보관' 참고.
 import CONFIG from './sync-config.js';
 const app = window.memoApp, {h, btn, show, dlg} = app;
-const KEY = 'simple-memo.v1', BIN = 'simple-memo.trash', STATE = 'simple-memo.sync', MAX = 1e6, MIN = 6e4;
+const KEY = 'simple-memo.v1', BIN = 'simple-memo.trash', STATE = 'simple-memo.sync', OWNER = 'simple-memo.who', BOX = 'simple-memo.box.', UI = 'simple-memo.ui', NEWS = 'simple-memo.news', MAX = 1e6, MIN = 6e4;
 
 /* ---------- 상태 ---------- */
 let F, auth, db, user = null, ready = false; // F: Firebase 함수들
@@ -19,6 +21,78 @@ const persist = () => { try { localStorage.setItem(STATE, JSON.stringify(st)); r
 const hash = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
   a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (b >>> 0).toString(36) + '.' + (a >>> 0).toString(36); };
 const same = (a, b) => { const k = Object.keys(a), m = Object.keys(b); return k.length === m.length && k.every(x => a[x] === b[x]); };
+
+/* ---------- 계정별 보관 ---------- */
+// OWNER: '계정 id|바뀐 표시'. 계정 id가 비면 로그인 없이 쓰는 메모다. 이 값이 없던 예전 버전에서는 STATE의 uid가 주인이다.
+// BOX + 주인 + '.m .t .s .l': 지금 화면에 없는 사람의 메모, 휴지통, 동기화 상태, 색
+const EMPTY = '{"v":1,"folders":[],"notes":[]}', NOBODY = 'none';
+const ownerNow = () => { const w = localStorage.getItem(OWNER); if (w !== null) return w.split('|')[0]; try { return JSON.parse(localStorage.getItem(STATE))?.uid || ''; } catch { return ''; } };
+const own = uid => localStorage.setItem(OWNER, uid + '|' + app.uid());
+const booted = ownerNow(); // 이 창이 메모리에 들고 있는 메모의 주인
+const boxed = who => localStorage.getItem(BOX + who + '.m') !== null;
+const uiNow = () => { try { return JSON.parse(localStorage.getItem(UI)) || {}; } catch { return {}; } };
+const PARTS = [['.m', KEY], ['.t', BIN], ['.s', STATE]];
+function trade(to, {store = true, join = false} = {}) { // 기기의 메모를 to의 것으로 바꾼다. 자리가 모자라 실패하면 모두 되돌리고 던진다
+  const from = ownerNow(), a = BOX + (from || NOBODY), b = BOX + (to || NOBODY), keys = [OWNER, UI, ...PARTS.map(x => x[1]), ...['.m', '.t', '.s', '.l'].flatMap(x => [a + x, b + x])];
+  const before = new Map(keys.map(k => [k, localStorage.getItem(k)])), ui = uiNow(), look = ui.look || {};
+  const set = (k, v) => v === null || v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+  try {
+    own(to); // 다른 창이 먼저 알고 저장을 멈추게 맨 앞에서 적는다
+    for (const k of keys) if (k !== OWNER && k !== UI) set(k, null); // 자리를 비운 뒤에 옮긴다
+    let next = PARTS.map(([x]) => before.get(b + x)), color = before.get(b + '.l');
+    if (join) { next = blend(next, before.get(KEY), before.get(BIN)); color ??= JSON.stringify(look); }
+    else if (store) { for (const [x, k] of PARTS) set(a + x, before.get(k)); set(a + '.l', JSON.stringify(look)); }
+    set(KEY, next[0] ?? EMPTY); set(BIN, next[1] ?? '[]'); if (to) set(STATE, next[2] ?? JSON.stringify(blankState(to)));
+    // 창 배치 같은 기기 설정만 남기고, 보던 폴더와 메모, 색은 사람을 따라간다
+    const {folder, at, cal, calOff, ...keep} = ui; set(UI, JSON.stringify({...keep, folder: 'all', look: color ? JSON.parse(color) : {}}));
+  } catch (e) { for (const k of keys) localStorage.removeItem(k); for (const [k, v] of before) if (v !== null) localStorage.setItem(k, v); throw e; }
+}
+function blend([m, t, s], mine, bin) { // 로그인 없이 쓴 메모를 그 계정의 것에 더한다
+  const a = JSON.parse(m || EMPTY), b = JSON.parse(mine || EMPTY), ids = new Set(a.notes.map(n => n.id)), dirs = new Set(a.folders.map(f => f.id));
+  const trash = JSON.parse(t || '[]'), gone = new Set(trash.map(n => n.id)), real = x => !x.sample;
+  a.folders.push(...b.folders.filter(f => real(f) && !dirs.has(f.id))); a.notes.push(...b.notes.filter(real).map(n => ids.has(n.id) ? {...n, id: app.uid()} : n));
+  return [JSON.stringify(a), JSON.stringify([...trash, ...JSON.parse(bin || '[]').filter(n => !gone.has(n.id))]), s];
+}
+function reopen(news) { // 앞사람의 메모가 화면이나 메모리에 남지 않게 새로 연다
+  app.leave(); halt(); document.documentElement.style.visibility = 'hidden';
+  if (news) try { sessionStorage.setItem(NEWS, news); } catch {}
+  history.replaceState(null, '', location.pathname + location.search); location.reload();
+}
+addEventListener('storage', e => { if (e.key === OWNER && ownerNow() !== booted) reopen(); }); // 다른 창에서 계정이 바뀜
+const FULL = '이 기기의 저장 공간이 모자라 계정을 바꾸지 못했어요.';
+let asking = false;
+function settleOwner() { // 로그인한 계정과 기기의 메모 주인을 맞춘다. 바로 이어서 써도 되면 true
+  const who = ownerNow(), uid = user.uid;
+  if (who !== booted) { reopen(); return false; }
+  if (who === uid) { if (localStorage.getItem(OWNER) === null) own(uid); return true; }
+  if (document.hidden || asking) return false; // 보고 있는 창에서 한다
+  app.flush(); if (app.unsaved()) { fail(FULL); return false; }
+  const change = o => { try { trade(uid, o); } catch (e) { console.warn('계정 바꾸기', e); fail(FULL); return; } reopen('로그인했어요'); };
+  if (who) { change(); return false; } // 앞사람 것은 보관해 두고, 그 사람이 다시 로그인하면 돌려준다
+  const count = app.S.notes.filter(n => !n.sample && !app.blank(n)).length, bin = app.S.trash.length, dirs = app.S.folders.some(f => !f.sample);
+  if (!count && !bin && !dirs) { change({store: false}); return false; }
+  asking = true; let picked = false; const pick = o => () => { picked = true; dlg.close(); change(o); };
+  show(h('h2', {id: 'syncAsk'}, '이 기기의 메모를 어떻게 할까요?'), h('p', {}, '로그인하기 전에 쓴 ' + (count ? '메모 ' + count + '개가' : bin ? '메모가 휴지통에' : '폴더가') + ' 이 기기에 있어요. 내 것이면 ' + user.email + ' 계정에 넣고, 다른 사람 것이면 따로 두세요. 따로 둔 메모는 로그아웃하면 다시 보여요.'),
+    h('div', {className: 'end'}, btn('따로 두기', pick({})), btn('내 계정에 넣기', pick({join: true}), 'main')));
+  const shut = () => { if (dlg.open) return; dlg.removeEventListener('close', shut); asking = false; if (!picked) signOff('로그인을 취소했어요'); }; // 로그인 창이 닫힌 신호가 늦게 올 수 있어 정말 닫혔는지 본다
+  dlg.addEventListener('close', shut);
+  return false;
+}
+async function signOff(news) { // 메모는 그대로 두고 로그인만 푼다
+  localStorage.removeItem(STATE + '.on'); await F.signOut(auth); problem = ''; paint(); if (news) app.toast(news);
+}
+const settled = () => live && synced && !pushing && !pending.size && !app.unsaved() && !dirty().length;
+async function logout(say) {
+  app.flush(); if (app.unsaved()) return say(FULL);
+  if (ownerNow() !== user.uid) { dlg.close(); return signOff('로그아웃했어요'); }
+  say('마지막으로 고친 내용을 올리는 중이에요.');
+  if (navigator.onLine) for (const end = Date.now() + 8e3; Date.now() < end && !settled();) { if (live && !pushing) push(); await new Promise(r => setTimeout(r, 200)); }
+  app.flush(); const done = settled();
+  try { trade('', {store: !done}); } catch (e) { console.warn('계정 바꾸기', e); return say(FULL); }
+  app.leave(); halt(); localStorage.removeItem(STATE + '.on'); try { await F.signOut(auth); } catch (e) { console.warn('로그아웃', e); }
+  reopen(done ? '로그아웃했어요. 다시 로그인하면 메모가 돌아와요.' : '로그아웃했어요. 아직 못 올린 메모는 숨겨 두었다가 다시 로그인하면 올려요.');
+}
+try { const t = sessionStorage.getItem(NEWS); if (t) { sessionStorage.removeItem(NEWS); app.toast(t); } } catch {}
 
 /* ---------- 항목의 모습 ---------- */
 const textOf = n => hash(JSON.stringify([n.title, n.body, Object.entries(n.fmt || {}).sort((a, b) => a[0] - b[0])]));
@@ -210,9 +284,9 @@ function listen() {
   }, e => { if (mine !== run) return; fail(reason(e)); stop = null; clearTimeout(again); again = setTimeout(() => { if (mine === run && live) listen(); }, wait); wait = Math.min(wait * 2, 5 * MIN); });
 }
 function begin() { // 창이 여럿이면 지금 보는 창 하나만 맡는다
-  if (!user || live) return; const mine = ++run;
+  if (!user || live || !settleOwner()) return; const mine = ++run;
   const go = () => {
-    if (mine !== run) return; live = true; synced = false; pending = new Map(); wait = 2e3;
+    if (mine !== run) return; if (ownerNow() !== booted) return reopen(); live = true; synced = false; pending = new Map(); wait = 2e3;
     app.reload(); st = load(user.uid); app.dropSample(); persist(); listen(); paint();
   };
   if (!navigator.locks) return go();
@@ -227,7 +301,7 @@ async function sdk() {
   f.onAuthStateChanged(auth, u => { ready = true; if (u && u.uid === user?.uid) return paint(); halt(); user = u;
     if (u) { localStorage.setItem(STATE + '.on', '1'); problem = ''; begin(); } else { if (localStorage.getItem(STATE + '.on') === '1') fail('로그인이 풀렸어요. 다시 로그인해 주세요.'); } paint(); });
 }
-const ERR = {'auth/invalid-credential': '이메일이나 비밀번호가 맞지 않아요.', 'auth/wrong-password': '이메일이나 비밀번호가 맞지 않아요.', 'auth/user-not-found': '이메일이나 비밀번호가 맞지 않아요.', 'auth/invalid-email': '이메일 주소를 확인해 주세요.', 'auth/user-disabled': '사용이 중지된 계정이에요.',
+const ERR = {'auth/email-already-in-use': '이미 있는 계정이에요. 로그인해 주세요.', 'auth/weak-password': '비밀번호를 6자 이상으로 정해 주세요.', 'auth/password-does-not-meet-requirements': '비밀번호를 더 길고 복잡하게 정해 주세요.', 'auth/admin-restricted-operation': '지금은 새 계정을 만들 수 없어요. 관리자에게 부탁해 주세요.', 'auth/invalid-credential': '이메일이나 비밀번호가 맞지 않아요.', 'auth/wrong-password': '이메일이나 비밀번호가 맞지 않아요.', 'auth/user-not-found': '이메일이나 비밀번호가 맞지 않아요.', 'auth/invalid-email': '이메일 주소를 확인해 주세요.', 'auth/user-disabled': '사용이 중지된 계정이에요.',
   'auth/too-many-requests': '여러 번 틀려 잠시 막혔어요. 조금 뒤에 다시 해 주세요.', 'auth/network-request-failed': '인터넷에 연결되지 않았어요.', 'auth/operation-not-allowed': 'Firebase에서 이메일 로그인이 아직 켜져 있지 않아요.', 'auth/configuration-not-found': 'Firebase에서 이메일 로그인이 아직 켜져 있지 않아요.',
   'permission-denied': '서버가 접근을 막았어요. Firebase의 Firestore 규칙을 확인해 주세요.', 'not-found': 'Firebase에 Firestore 데이터베이스가 아직 없어요.', 'resource-exhausted': '오늘 무료 사용량을 다 썼어요. 내일 자동으로 이어서 맞춰요.', 'unavailable': '인터넷에 연결되지 않았어요. 연결되면 자동으로 맞춰요.'};
 const reason = e => { const c = String(e?.code || '').replace(/^firestore\//, ''); if (!ERR[c]) console.warn('동기화', e); return ERR[c] || '동기화하지 못했어요. 잠시 뒤 다시 해 볼게요. (' + (c || e?.message || '알 수 없음') + ')'; };
@@ -235,24 +309,31 @@ const OFFLINE = [ERR.unavailable, ERR['auth/network-request-failed']];
 const fail = t => { problem = t; paint(); };
 
 /* ---------- 화면 ---------- */
-const status = () => !user ? problem || (localStorage.getItem(STATE + '.on') === '1' && !ready ? '확인 중' : '꺼짐')
+const status = () => !user ? problem || (localStorage.getItem(STATE + '.on') === '1' && !ready ? '확인 중' : '로그인하지 않음')
   : !navigator.onLine ? '인터넷이 없어요. 연결되면 자동으로 맞춰요.' : problem || (!live ? '다른 창에서 맞추는 중' : !synced ? '연결하는 중' : left > 0 ? '올리는 중 (' + left + '개 남음)' : pending.size ? '받는 중' : '켜짐. 모두 맞췄어요.');
 function paint() {
   const bad = !!problem && !OFFLINE.includes(problem); document.getElementById('settings').classList.toggle('alert', bad);
   for (const e of document.querySelectorAll('[data-sync]')) e.textContent = status();
 }
-app.syncRow = () => h('button', {type: 'button', id: 'syncRow', onclick: panel}, h('b', {}, '기기 간 동기화'), h('small', {'data-sync': ''}, status()));
+app.syncRow = () => h('button', {type: 'button', id: 'syncRow', onclick: () => panel()}, h('b', {}, user ? user.email : '로그인과 동기화'), h('small', {'data-sync': ''}, status()));
 app.syncing = () => !!user;
-function panel() {
-  if (user) return show(h('h2', {id: 'sync'}, '기기 간 동기화'), h('p', {'data-sync': '', role: 'status'}, status()), h('p', {}, user.email + ' 계정으로 맞추고 있어요. 다른 기기에서도 같은 계정으로 로그인하세요.'),
-    h('div', {className: 'end'}, btn('로그아웃', async () => { app.flush(); localStorage.removeItem(STATE + '.on'); await F.signOut(auth); problem = ''; dlg.close(); app.toast('로그아웃했어요. 메모는 이 기기에 그대로 있어요.'); }), btn('닫기', () => dlg.close(), 'main')));
-  const mail = h('input', {id: 'syncMail', type: 'email', placeholder: '이메일', 'aria-label': '이메일', autocomplete: 'username'}), pass = h('input', {id: 'syncPass', type: 'password', placeholder: '비밀번호', 'aria-label': '비밀번호', autocomplete: 'current-password'});
-  const say = h('p', {role: 'status', id: 'syncSay'}, problem || ''), ok = h('button', {type: 'submit', className: 'main'}, '로그인');
+function panel(joining = false) {
+  if (user) {
+    const say = h('p', {'data-sync': '', role: 'status'}, status()), out = btn('로그아웃', async () => { out.disabled = true; say.removeAttribute('data-sync'); await logout(t => say.textContent = t); out.disabled = false; });
+    return show(h('h2', {id: 'sync'}, '로그인과 동기화'), say, h('p', {}, user.email + ' 계정으로 쓰고 있어요. 다른 기기에서도 같은 계정으로 로그인하면 메모가 맞춰져요. 로그아웃하면 이 기기에서 메모가 보이지 않아요.'),
+      h('div', {className: 'end'}, out, btn('닫기', () => dlg.close(), 'main')));
+  }
+  const field = (id, type, t, auto) => h('input', {id, type, placeholder: t, 'aria-label': t, autocomplete: auto});
+  const mail = field('syncMail', 'email', '이메일', 'username'), pass = field('syncPass', 'password', joining ? '비밀번호 (6자 이상)' : '비밀번호', joining ? 'new-password' : 'current-password'), twice = joining && field('syncPass2', 'password', '비밀번호 한 번 더', 'new-password');
+  const say = h('p', {role: 'status', id: 'syncSay'}, problem || ''), ok = h('button', {type: 'submit', className: 'main'}, joining ? '계정 만들기' : '로그인');
   const go = async (work, done) => { ok.disabled = true; say.textContent = '확인하는 중'; try { await sdk(); await work(); done(); } catch (e) { say.textContent = String(e?.code || '').startsWith('auth/') || F ? reason(e) : '인터넷에 연결되지 않았어요.'; } ok.disabled = false; };
-  show(h('h2', {id: 'sync'}, '기기 간 동기화'), h('p', {}, 'Firebase에서 만든 계정으로 로그인하면, 같은 계정을 쓰는 기기끼리 메모가 자동으로 맞춰져요. 이 기기에 있던 메모는 지워지지 않고 합쳐져요.'),
-    h('form', {onsubmit(e) { e.preventDefault(); if (!mail.value.trim()) return mail.focus(); if (!pass.value) return pass.focus();
-      go(() => { first = true; return F.signInWithEmailAndPassword(auth, mail.value.trim(), pass.value); }, () => dlg.close()); }}, mail, pass, say,
-      h('div', {className: 'end'}, btn('비밀번호 재설정', () => mail.value.trim() ? go(() => F.sendPasswordResetEmail(auth, mail.value.trim()), () => say.textContent = '재설정 메일을 보냈어요.') : (say.textContent = '이메일을 먼저 적어 주세요.', mail.focus())), btn('닫기', () => dlg.close()), ok)));
+  const enter = () => { const m = mail.value.trim(), p = pass.value; if (!m) return mail.focus(); if (!p) return pass.focus();
+    if (joining && p !== twice.value) { say.textContent = '비밀번호 두 개가 서로 달라요.'; return twice.focus(); }
+    go(() => { first = true; return (joining ? F.createUserWithEmailAndPassword : F.signInWithEmailAndPassword)(auth, m, p); }, () => { if (!asking) dlg.close(); }); };
+  show(h('h2', {id: 'sync'}, joining ? '계정 만들기' : '로그인과 동기화'), h('p', {}, joining ? '계정마다 메모가 따로 저장돼요. 비밀번호를 잊으면 이 이메일로 재설정하니 실제로 쓰는 주소를 적어 주세요.' : '로그인하면 내 메모만 보이고, 같은 계정을 쓰는 기기끼리 메모가 자동으로 맞춰져요.'),
+    h('form', {onsubmit(e) { e.preventDefault(); enter(); }}, mail, pass, twice || null, say,
+      joining ? h('div', {className: 'end'}, btn('로그인으로 돌아가기', () => panel()), ok)
+        : h('div', {className: 'end'}, btn('계정 만들기', () => panel(true)), btn('비밀번호 재설정', () => mail.value.trim() ? go(() => F.sendPasswordResetEmail(auth, mail.value.trim()), () => say.textContent = '재설정 메일을 보냈어요.') : (say.textContent = '이메일을 먼저 적어 주세요.', mail.focus())), btn('닫기', () => dlg.close()), ok)));
 }
 
 /* ---------- 연결 ---------- */
