@@ -625,7 +625,7 @@ const flat=(p=null,d=0)=>kids(p).flatMap(f=>[[f,d],...(closedAt(f.id)?[]:flat(f.
 // S.locks: {id, folder, made, at, salt, iter, wrap} wrap은 폴더 열쇠를 암호로 싼 것. 메모보다 먼저 저장하고 먼저 올린다. 잃으면 메모를 열 수 없으므로 지우지 않는다.
 //   암호를 없앤 잠금은 {off:true, key}로 남겨, 나중에 다른 기기에서 온 암호문도 저절로 풀리게 한다. 암호를 바꾸면 wrap만 바뀐다
 // AES-SIV는 같은 글이면 같은 암호문이 나온다. 동기화가 바뀐 글만 알아보는 데 이 성질을 쓴다
-const SEALED='잠긴 메모',ITER=210000,IDLE=5*6e4,BLOB=/^tj-lock:1:([a-z0-9]+):([\w-]{22,})$/i;
+const SEALED='잠긴 메모',ITER=210000,BLOB=/^tj-lock:1:([a-z0-9]+):([\w-]{22,})$/i;
 const keys=new Map(),packs=new Map(); // keys: 잠금 id -> 풀어 놓은 폴더 열쇠. packs: 메모 id -> 마지막 암호문 {src, lock, body}
 const b64=u=>{let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},unb64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const utf=t=>new TextEncoder().encode(t);
@@ -688,7 +688,7 @@ function askPass(head,text,fields,ok,work,done){
   const form=h('form',{onsubmit:async e=>{e.preventDefault();if(go.disabled)return;const empty=ins.find(i=>!i.value);if(empty)return empty.focus();
     go.disabled=true;say.textContent='확인하는 중';let bad;try{bad=await work(...ins.map(i=>i.value))}catch(e){console.warn('폴더 암호',e.message);bad='이 브라우저에서는 폴더 암호를 쓸 수 없어요.'}
     go.disabled=false;if(!form.isConnected||!dlg.open)return;if(typeof bad==='string'){say.textContent=bad;ins[0].select();return}
-    dlg.close();done(bad)}},...ins,eye,say,h('div',{className:'end'},cancel(),go));
+    dlg.close();done(bad);if(document.hidden)closeLocks()}},...ins,eye,say,h('div',{className:'end'},cancel(),go));
   show(h('h2',{},head),...[].concat(text).map(t=>h('p',{},t)),form);ins[0].focus();
 }
 const WRONG='암호가 맞지 않아요.';
@@ -696,7 +696,7 @@ function unlock(l,then,quit){ // 암호를 받아 폴더를 연다
   if(l.lost){toast('이 메모의 암호 정보를 아직 받지 못했어요. 동기화가 끝난 뒤 다시 열어 주세요');return quit?.()}
   let ok=false;
   askPass('‘'+(folder(l.folder)?.name||SEALED)+'’ 열기','잠긴 폴더예요. 암호를 입력해 주세요.',[['lockPass','암호']],'열기',
-    async p=>await openKey(S.locks.find(x=>x.id===l.id)||l,p)||WRONG,key=>{ok=true;keys.set(l.id,key);used=Date.now();thaw();reseal();save();if(!cur)draw();then?.()});
+    async p=>await openKey(S.locks.find(x=>x.id===l.id)||l,p)||WRONG,key=>{ok=true;keys.set(l.id,key);thaw();reseal();save();if(!cur)draw();then?.()});
   if(quit)dlg.addEventListener('close',()=>setTimeout(()=>{if(!ok)quit()}),{once:true});
 }
 const inside=(id,then)=>{const l=closedAt(id);l?unlock(l,()=>inside(id,then)):then()}; // 겹겹이 잠겼으면 바깥부터 차례로 묻는다
@@ -709,7 +709,7 @@ function setLock(f){
       keys.set(lock.id,key);putLock(lock);const bin=S.trash;reseal();
       if(!save()){S.locks=before;S.trash=bin;keys.delete(lock.id);packs.clear();save();draw();return toast('저장 공간이 모자라 암호를 걸지 못했어요')}
       const hide=S.notes.filter(n=>ids.has(n.folder)).map(n=>n.id);for(const x of links.values())if(hide.includes(x.id))x.name=SEALED;
-      draw();toast('암호를 걸었어요. 5분 동안 쓰지 않으면 저절로 잠겨요',()=>closeLocks([lock.id]),'지금 잠그기')});
+      draw();toast('암호를 걸었어요. 다른 앱으로 가면 저절로 잠겨요',()=>closeLocks([lock.id]),'지금 잠그기')});
 }
 function changeLock(f,l){
   askPass('‘'+f.name+'’ 암호 바꾸기','새 암호를 잊으면 아무도 되살릴 수 없어요. 꼭 따로 적어 두세요.',[['lockPass','지금 암호'],['lockNew','새 암호 (6자 이상)',true],['lockNew2','새 암호 한 번 더',true]],'바꾸기',
@@ -723,15 +723,17 @@ function dropLock(f,l){
 function wipeEditor(){shown=base=last=null;hist=[];at=0;spotText='';body.replaceChildren();$('title').value=''} // 닫은 메모의 글이 화면 뒤에 남지 않게
 function closeLocks(ids){ // 푼 폴더를 다시 잠근다. ids가 없으면 모두
   ids=(ids||[...keys.keys()]).filter(id=>keys.has(id)&&!S.locks.find(l=>l.id===id)?.off);if(!ids.length)return;
-  if(cur&&note(cur)&&above(note(cur).folder).some(x=>ids.includes(lockOn(x)?.id))){if(composing)settle();close()}else flush();
-  if(dlg.open)dlg.close();$('toast').hidden=true;
+  if(cur&&note(cur)&&above(note(cur).folder).some(x=>ids.includes(lockOn(x)?.id))){if(!calOn)ui.folder=note(cur).folder;if(composing)settle();close();saveUi()}else flush();
+  if(dlg.open&&!dlg.querySelector('#lockPass,#lockNew'))dlg.close();$('toast').hidden=true; // 암호를 적던 창은 둔다(다른 앱에서 암호를 보고 올 수 있다)
   for(const n of[...S.notes,...S.trash]){const l=lockFor(n);if(!l||ids.includes(l.id))freeze(n)} // 다른 메모의 링크에 남은 제목도 지운다
   for(const id of ids)keys.delete(id);for(const[k,c]of packs)if(ids.includes(c.lock))packs.delete(k);
   if(!cur){wipeEditor();draw()}else if(!composing)render(base);
 }
 const lockFolder=f=>closeLocks(under(f.id).map(x=>lockOn(x)?.id).filter(Boolean));
-let used=Date.now();for(const t of['pointerdown','keydown','wheel','touchmove','input'])addEventListener(t,()=>{used=Date.now()},{capture:true,passive:true});
-const idle=()=>{if(keys.size&&Date.now()-used>IDLE)closeLocks()};setInterval(idle,15e3);document.addEventListener('visibilitychange',idle);addEventListener('pageshow',idle);
+// 다른 앱이나 다른 탭으로 가면 바로 잠근다. 돌아왔을 때 내용이 잠깐이라도 보이지 않게, 돌아올 때가 아니라 떠날 때 잠근다. 시간이 지났다고 잠그지는 않는다(2026-12-31 사용자 결정)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)closeLocks()});addEventListener('pagehide',()=>closeLocks());
+// PC는 다른 프로그램으로 옮겨 가도 창이 화면에 남아 있어 위의 신호가 오지 않으므로 창이 초점을 잃을 때 잠근다. 손가락 기기의 화면 분할과 다른 페이지 안에 든 경우는 뺀다
+if(parent===window&&!IPAD&&!/Android|iPhone/.test(navigator.userAgent)&&matchMedia('(hover:hover) and (pointer:fine)').matches)addEventListener('blur',()=>closeLocks());
 
 /* 휴지통. S.trash는 고칠 때마다 새 배열로 바꾼다(저장할지 알아채는 기준) */
 const bin=()=>S.trash.filter(n=>!note(n.id)).sort((a,b)=>b.trashed-a.trashed); // 다른 기기에서 고쳐서 되살아난 메모는 보이지 않는다
@@ -1914,7 +1916,7 @@ const GUIDE=[
     ['폴더 오른쪽의 {more}를 누르면 **하위 폴더 만들기, 이름 바꾸기, 다른 폴더로 옮기기, 암호 걸기, 폴더 삭제**를 할 수 있어요. {more}가 안 보이면 폴더를 먼저 눌러 고르세요.','{chev}를 누르면 하위 폴더를 접거나 펼쳐요.','폴더를 끌어 다른 폴더의 **가운데**에 놓으면 그 안으로 들어가고, 폴더와 폴더 **사이**에 놓으면 순서가 바뀌어요. 휴대폰과 태블릿에서는 길게 누른 뒤 끄세요.','폴더와 메모 사이의 경계선을 끌면 폭이 바뀌어요. 두 번 누르면 처음 폭으로 돌아가요.','메모를 다른 폴더로 옮기려면 메모를 열고 맨 위의 폴더 이름을 눌러 고르세요.']],
   ['폴더에 암호 걸기','기본은 암호가 없어요. 남에게 보이고 싶지 않은 폴더에만 걸면 돼요.',
     {steps:['폴더 오른쪽의 {more}를 누르고 **암호 걸기**를 골라요.','6자 이상의 암호를 두 번 적어요.','잠긴 폴더는 {lock}로 보여요. 폴더를 누르고 암호를 입력하면 열려요.']},
-    ['**암호를 잊으면 아무도 되살릴 수 없어요.** 로그인 비밀번호를 재설정해도 풀리지 않으니 꼭 따로 적어 두세요.','하위 폴더의 메모도 함께 잠겨요. 잠긴 동안에는 검색, 태그, 캘린더에 나오지 않아요.','**지금 잠그기**를 누르면 바로 잠겨요. 5분 동안 쓰지 않거나 앱을 새로 열어도 잠겨요.','메모의 제목과 내용은 암호화해서 저장하므로 서버를 관리하는 사람도 읽을 수 없어요. 폴더 이름은 그대로 보이니 비밀은 폴더 이름에 적지 마세요.','{more}에서 **암호 바꾸기**와 **암호 없애기**를 할 수 있어요. 지금 암호가 필요해요.','메모를 암호가 없는 폴더로 옮기면 잠기지 않아요. 암호를 걸기 전에 만들어 둔 백업에는 내용이 그대로 남아 있어요.','여러 기기에서 쓴다면 모든 기기에서 앱을 새로 열어 새 버전으로 바꾼 뒤에 암호를 거세요.']],
+    ['**암호를 잊으면 아무도 되살릴 수 없어요.** 로그인 비밀번호를 재설정해도 풀리지 않으니 꼭 따로 적어 두세요.','하위 폴더의 메모도 함께 잠겨요. 잠긴 동안에는 검색, 태그, 캘린더에 나오지 않아요.','**지금 잠그기**를 누르면 바로 잠겨요. 다른 앱이나 다른 탭으로 갔다가 돌아와도 바로 잠겨 있어요. PC에서는 다른 프로그램의 창을 눌러도 잠겨요. 앱 화면을 계속 보고 있는 동안에는 저절로 잠기지 않아요.','메모의 제목과 내용은 암호화해서 저장하므로 서버를 관리하는 사람도 읽을 수 없어요. 폴더 이름은 그대로 보이니 비밀은 폴더 이름에 적지 마세요.','{more}에서 **암호 바꾸기**와 **암호 없애기**를 할 수 있어요. 지금 암호가 필요해요.','메모를 암호가 없는 폴더로 옮기면 잠기지 않아요. 암호를 걸기 전에 만들어 둔 백업에는 내용이 그대로 남아 있어요.','여러 기기에서 쓴다면 모든 기기에서 앱을 새로 열어 새 버전으로 바꾼 뒤에 암호를 거세요.']],
   ['메모 찾기와 순서 바꾸기',
     ['**메모 검색** 칸에 낱말을 적으면 고른 폴더 안에서 제목과 내용을 함께 찾아요. 모든 메모에서 찾으려면 **전체 메모**를 먼저 고르세요.','검색 칸 옆의 {tag}를 누르면 태그로 찾을 수 있어요.','정렬에서 수정한 순, 만든 순, 제목 순을 고를 수 있어요.','정렬을 **사용자 지정**으로 바꾸면 메모를 끌어서 순서를 마음대로 정할 수 있어요. 손잡이 {grip}를 끌거나, 메모를 길게 누른 뒤 끄세요.']],
   ['편집 단추 한눈에 보기','메모를 열면 제목 아래에 있는 단추들이에요. 먼저 바꿀 줄을 누른 다음 단추를 누르세요.',
