@@ -294,7 +294,7 @@ function begin() { // 창이 여럿이면 지금 보는 창 하나만 맡는다
 }
 function halt() { run++; live = false; synced = false; stop?.(); stop = null; clearTimeout(timer); clearTimeout(retry); clearTimeout(again); release?.(); release = null; }
 async function sdk() {
-  if (F) return; const f = await import('./firebase-sdk.js'), {emulator, ...config} = CONFIG, a = f.initializeApp(config);
+  if (F) return; const f = await import('./firebase-sdk.js'), {emulator, admin, ...config} = CONFIG, a = f.initializeApp(config);
   auth = f.initializeAuth(a, {persistence: [f.indexedDBLocalPersistence, f.browserLocalPersistence]}); db = f.getFirestore(a);
   if (emulator) { f.connectAuthEmulator(auth, emulator.auth, {disableWarnings: true}); f.connectFirestoreEmulator(db, ...emulator.firestore); }
   F = f;
@@ -315,7 +315,11 @@ function paint() {
   const bad = !!problem && !OFFLINE.includes(problem); document.getElementById('settings').classList.toggle('alert', bad);
   for (const e of document.querySelectorAll('[data-sync]')) e.textContent = status();
 }
-app.syncRow = () => h('button', {type: 'button', id: 'syncRow', onclick: () => panel()}, h('b', {}, user ? user.email : '로그인과 동기화'), h('small', {'data-sync': ''}, status()));
+// 관리자의 계정 id는 firebase-config.json의 admin에 적는다. 이메일이 아니라서 공개되어도 누구인지 알 수 없다.
+// 이 단추는 콘솔로 가는 길일 뿐이고, 목록은 Firebase 프로젝트의 주인인 Google 계정만 열 수 있다.
+const adminRow = () => user && CONFIG.admin?.includes(user.uid) && h('a', {id: 'adminRow', href: 'https://console.firebase.google.com/project/' + CONFIG.projectId + '/authentication/users', target: '_blank', rel: 'noopener'}, h('b', {}, '관리자'), h('small', {}, '가입한 계정 목록 보기'));
+app.syncRow = () => { const f = document.createDocumentFragment(); f.append(...[syncRow(), adminRow()].filter(Boolean)); return f; };
+const syncRow = () => h('button', {type: 'button', id: 'syncRow', onclick: () => panel()}, h('b', {}, user ? user.email : '로그인과 동기화'), h('small', {'data-sync': ''}, status()));
 app.syncing = () => !!user;
 function panel(joining = false) {
   if (user) {

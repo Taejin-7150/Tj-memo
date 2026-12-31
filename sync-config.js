@@ -1,1 +1,1 @@
-export default {"apiKey":"AIzaSyBvbIX75pf-20JS50nNicEUxujTOb2_TpY","authDomain":"tj-memo.firebaseapp.com","projectId":"tj-memo","storageBucket":"tj-memo.firebasestorage.app","messagingSenderId":"717256377209","appId":"1:717256377209:web:70d8b83c8d0f29e80ce5a8"};
+export default {"apiKey":"AIzaSyBvbIX75pf-20JS50nNicEUxujTOb2_TpY","authDomain":"tj-memo.firebaseapp.com","projectId":"tj-memo","storageBucket":"tj-memo.firebasestorage.app","messagingSenderId":"717256377209","appId":"1:717256377209:web:70d8b83c8d0f29e80ce5a8","admin":["zssHMFDK8SPEG3pyBixRbdljJTn2"]};
