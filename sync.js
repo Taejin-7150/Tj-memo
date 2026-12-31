@@ -15,8 +15,10 @@ const KEY = 'simple-memo.v1', BIN = 'simple-memo.trash', LOCKS = 'simple-memo.lo
 let F, auth, db, user = null, ready = false; // F: Firebase 함수들
 let st = null, run = 0, live = false, stop = null, release = null; // live: 이 창이 동기화를 맡고 있음
 let pending = new Map(), problem = '', left = 0, synced = false, first = false, sent = 0, pushing = false, timer, retry, again, wait = 2e3;
-const blankState = uid => ({uid, b: {}, want: {}, cursor: 0});
-const load = uid => { try { const s = JSON.parse(localStorage.getItem(STATE)); if (s?.uid === uid && s.b) return {...blankState(uid), ...s}; } catch {} return blankState(uid); };
+const blankState = uid => ({uid, b: {}, want: {}, cursor: 0, paper: 1});
+const load = uid => { try { const s = JSON.parse(localStorage.getItem(STATE)); if (s?.uid === uid && s.b) return relearn({...blankState(uid), ...s, paper: s.paper}); } catch {} return blankState(uid); };
+// 템플릿(note.paper)을 모르던 버전이 이미 받아 둔 메모는 템플릿이 빠져 있다. 새 버전에서 한 번만 메모를 다시 받아 채운다
+const relearn = s => { if (!s.paper) { for (const [k, b] of Object.entries(s.b)) if (k.startsWith('n-') && !b.del) b.r -= .5; s.cursor = 0; s.paper = 1; } return s; };
 const persist = () => { try { localStorage.setItem(STATE, JSON.stringify(st)); return true; } catch { return false; } };
 const hash = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
   a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (b >>> 0).toString(36) + '.' + (a >>> 0).toString(36); };
@@ -100,13 +102,13 @@ const textOf = n => hash(JSON.stringify([n.title, n.body, Object.entries(n.fmt |
 const place = (key, id) => { if (id) { delete st.want[key]; return id; } return st.want[key] || null; };
 const shape = {
   k: l => ({h: '', f: {at: l.at}}),
-  n: x => { const n = app.pack(x); return {h: textOf(n), f: {folder: place('n-' + n.id, n.folder), size: n.size ?? null}}; }, // 잠긴 폴더의 메모는 암호문으로 견주고 올린다
+  n: x => { const n = app.pack(x); return {h: textOf(n), f: {folder: place('n-' + n.id, n.folder), size: n.size ?? null, ...(n.paper && {paper: n.paper})}}; }, // 잠긴 폴더의 메모는 암호문으로 견주고 올린다
   f: f => ({h: '', f: {name: f.name, parent: place('f-' + f.id, f.parent), order: f.order ?? null}}),
   t: n => ({h: '', f: {trashed: n.trashed}}), // 휴지통의 메모는 고칠 수 없으니 지운 때만 견준다
 };
 const value = {
   k: l => l,
-  n: x => { const n = app.pack(x); return {id: n.id, title: n.title, body: n.body, created: n.created, updated: n.updated, ...(n.fmt && {fmt: n.fmt}), ...(n.size && {size: n.size}), folder: place('n-' + n.id, n.folder)}; },
+  n: x => { const n = app.pack(x); return {id: n.id, title: n.title, body: n.body, created: n.created, updated: n.updated, ...(n.fmt && {fmt: n.fmt}), ...(n.size && {size: n.size}), ...(n.paper && {paper: n.paper}), folder: place('n-' + n.id, n.folder)}; },
   f: f => ({id: f.id, name: f.name, parent: place('f-' + f.id, f.parent), ...(f.order !== undefined && {order: f.order})}),
   t: x => { const {order, ...n} = app.pack(x); return n; },
 };
@@ -181,7 +183,7 @@ function take(key, r, note) { // 서버 문서 하나를 이 기기의 것과 �
     if (mine) { app.S[list] = app.S[list].filter(x => x !== mine); note.gone.add(key); note.any = true; }
     return;
   }
-  const item = parse[k](r.v), theirs = {h: k === 'n' ? textOf(item) : '', f: k === 'n' ? {folder: item.folder, size: item.size ?? null} : {name: item.name, parent: item.parent, order: item.order ?? null}};
+  const item = parse[k](r.v), theirs = {h: k === 'n' ? textOf(item) : '', f: k === 'n' ? {folder: item.folder, size: item.size ?? null, ...(item.paper && {paper: item.paper})} : {name: item.name, parent: item.parent, order: item.order ?? null}};
   const known = {r: r.rev, ...theirs}, at = k === 'n' ? 'folder' : 'parent';
   if (!mine || mine.sample) {
     st.b[key] = known;
@@ -201,7 +203,8 @@ function take(key, r, note) { // 서버 문서 하나를 이 기기의 것과 �
     keep(wins ? mine : item, mine, wins, note);
   }
   if (wins && s.h !== theirs.h) { put(mine, item, TEXT); note.changed.add(key); }
-  const f = {}; for (const x of Object.keys(theirs.f)) f[x] = (base ? s.f[x] === base.f[x] : wins) ? theirs.f[x] : s.f[x];
+  const f = {...s.f}; for (const x of Object.keys(theirs.f)) // paper가 없는 것은 템플릿을 모르는 예전 버전이 올린 것이므로 여기 것을 남긴다
+    f[x] = (base ? s.f[x] === base.f[x] : wins) ? theirs.f[x] : s.f[x];
   if (!same(f, s.f)) { put(mine, f, Object.keys(f)); st.want[key] = f[at] || undefined; note.changed.add(key); }
   if (note.changed.has(key)) { delete mine.sample; note.any = true; }
   st.b[key] = known;
@@ -213,7 +216,7 @@ function keep(lost, mine, wins, note) {
   const c = copies.get(mine.id + wins), old = c && app.note(c.id);
   if (old && Date.now() - c.at < 10 * MIN && textOf(old) === c.h && grew(old.body, lost.body)) { put(old, lost, ['body', 'fmt', 'updated']); c.h = textOf(old); c.at = Date.now(); note.changed.add('n-' + old.id); return; }
   const n = {id: app.uid(), folder: mine.folder, title: ((lost.title || app.words(lost.body).split('\n')[0] || '제목 없음').slice(0, 180) + ' (겹친 수정)'), body: lost.body, created: Date.now(), updated: lost.updated};
-  if (lost.fmt) n.fmt = structuredClone(lost.fmt); if (lost.size) n.size = lost.size;
+  if (lost.fmt) n.fmt = structuredClone(lost.fmt); if (lost.size) n.size = lost.size; if (mine.paper) n.paper = mine.paper;
   const w = st.want['n-' + mine.id]; if (w) st.want['n-' + n.id] = w;
   app.S.notes.push(n); copies.set(mine.id + wins, {id: n.id, at: Date.now(), h: textOf(n)}); note.copy = true; note.any = true;
 }
