@@ -249,7 +249,7 @@ html:not(.pc) #manual2{margin-left:auto}
 .done::after{content:"";position:absolute;left:calc(var(--in) + 3px + max(18px,1.1em)*.36);top:calc((var(--lh) - max(18px,1.1em))/2 + max(18px,1.1em)*.2);width:calc(max(18px,1.1em)*.28);height:calc(max(18px,1.1em)*.5);border:solid var(--on-tick);border-width:0 2px 2px 0;transform:rotate(42deg);pointer-events:none}
 /* 끝난 날짜 접기 */
 .ln.tuck{height:0;min-height:0;overflow:hidden;visibility:hidden}
-.sum{display:inline-flex;align-items:center;gap:4px;height:var(--lh);padding:0 4px;color:var(--soft);white-space:nowrap}.sum svg{width:1.4em;height:1.4em;stroke-width:2.4;transform:rotate(90deg)}.sum[aria-expanded=true] svg{transform:rotate(-90deg)}
+.sum{display:inline-flex;align-items:center;gap:4px;min-width:0;height:var(--lh);padding:0 4px;color:var(--soft);white-space:nowrap}.sum span{min-width:0;overflow:hidden;text-overflow:ellipsis}.sum svg{flex:none}.rule u{flex:none}@media(max-width:540px){.sum{font-size:min(1em,18px)}}.sum svg{width:1.4em;height:1.4em;stroke-width:2.4;transform:rotate(90deg)}.sum[aria-expanded=true] svg{transform:rotate(-90deg)}
 .rule::after{order:1}.shut .rule u{opacity:.75}
 #sub{display:flex;align-items:center;gap:4px 10px;min-height:36px;margin-bottom:6px}#sub #when{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #foldAll{flex:none;display:flex;gap:6px}#foldAll[hidden],#edit:has(#carryBar:not([hidden])) #foldAll{display:none}#foldAll button{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font-size:14px;white-space:nowrap}#foldAll button:disabled{opacity:.4;cursor:default}
@@ -1009,25 +1009,28 @@ function guides(L){ // 줄마다 연결선 모양을 정한다. 아래에서부�
     out[i]=c+(l.d&&!more[l.d]?' end':'');more.length=Math.min(more.length,l.d+1);more[l.d]=true}
   return out;
 }
-/* 끝난 날짜 접기: 구분선 아래의 할 일이 모두 완료되고 일정이 모두 지났으면(또는 완료했으면) 접고, 구분선에 개수를 적는다.
+/* 모든 구분선에 그 아래 할 일과 일정의 개수(완료한 것 포함)를 적는다.
+   끝난 날짜 접기: 구분선 아래의 할 일이 모두 완료되고 일정이 모두 지났으면(또는 완료했으면) 접고, 개수를 접기 단추로 쓴다.
    줄은 화면에서 높이만 없애므로 글과 줄 번호는 그대로다. opened는 이 메모를 연 동안 펼쳐 둘 날짜로, 커서가 들어간 날짜도 넣어 쓰는 중에 접히지 않게 한다 */
 const opened=new Set(),closed=new Set(); // closed: 저절로는 접지 않는 오늘 날짜를 직접 접은 것
 const shown1=f=>opened.has(f.key)||f.now&&!closed.has(f.key);
 const ruleKey=(L,i)=>dateOf(L[i])+'#'+L.slice(0,i).filter(l=>isRule(l.t[0])&&dateOf(l)===dateOf(L[i])).length,ruleOf=(L,i)=>L.findLastIndex((l,j)=>j<i&&isRule(l.t[0]));
-function folds(L){ // 다 끝난 구분선 줄 번호 -> {key, end 묶음의 끝, todo, plan 개수}
+const folds=L=>new Map([...dayCounts(L)].filter(([,f])=>!f.left)); // 다 끝난 구분선만
+function dayCounts(L){ // 할 일이나 일정이 있는 구분선 줄 번호 -> {key, end 묶음의 끝, todo, plan 개수, left 덜 끝남}
   const out=new Map(),t=new Date(),now=today()+'~'+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
   const past=l=>atOf(l)==='~'?dateOf(l)<today():dateOf(l)+atOf(l)<=now;
   for(let i=0;i<L.length;i++){if(!isRule(L[i].t[0]))continue;
     let todo=0,plan=0,left=false,j=i+1;for(;j<L.length&&!isRule(L[j].t[0]);j++){const l=L[j];if(l.k!==1&&l.k!==2||bare(l))continue;isPlan(l)?plan++:todo++;if(l.k===1&&!(isPlan(l)&&past(l)))left=true}
-    if(!left&&todo+plan)out.set(i,{key:ruleKey(L,i),now:dateOf(L[i])===today(),end:j,todo,plan})}
+    if(todo+plan)out.set(i,{key:ruleKey(L,i),now:dateOf(L[i])===today(),end:j,todo,plan,left})}
   return out;
 }
-function sums(F){ // 구분선에 개수와 접기 단추를 단다
-  for(const old of body.querySelectorAll('.sum'))if(!F.has(slotOf(old.closest('.ln'))))old.remove();
-  for(const[i,f]of F){const chip=body.children[i]?.querySelector('.rule');if(!chip)continue;
+function sums(L,F){ // 구분선에 개수를 적고, 다 끝난 날짜면 접기 단추로 만든다. 글자를 조합하는 중에는 본문을 건드리지 않고 조합이 끝나면 고친다
+  const T=composing?new Map():dayCounts(L);
+  if(!composing)for(const old of body.querySelectorAll('.sum'))if(!T.has(slotOf(old.closest('.ln'))))old.remove();
+  for(const[i,f]of T){const chip=body.children[i]?.querySelector('.rule');if(!chip)continue;
     const text=[f.todo&&'할 일 '+f.todo+'개',f.plan&&'일정 '+f.plan+'개'].filter(Boolean).join(', ');let e=chip.querySelector('.sum');
-    if(e?.textContent!==text){e?.remove();e=h('span',{className:'sum',role:'button'},text,svg('chev'));chip.append(e)}
-    const on=shown1(f);e.setAttribute('aria-expanded',String(on));e.title=on?'끝난 날짜 접기':'펼쳐 보기'}
+    if(e?.textContent!==text||e.hasAttribute('role')===f.left){e?.remove();e=h('span',{className:'sum',title:text,...(!f.left&&{role:'button'})},h('span',{},text),f.left?null:svg('chev'));chip.append(e)}
+    if(f.left)continue;const on=shown1(f);e.setAttribute('aria-expanded',String(on));e.title=on?'끝난 날짜 접기':'펼쳐 보기'}
   const all=[...F.values()];$('foldAll').hidden=!all.length;$('shutAll').disabled=!all.some(shown1);$('openAll').disabled=all.every(shown1);
 }
 function foldAll(on){ // 끝난 날짜를 모두 펼치거나(on) 접는다. 오늘도 다 끝났으면 함께 접는다. 보던 줄은 화면의 같은 자리에 두고, 그 줄이 접히면 그 날짜의 구분선에 맞춘다
@@ -1061,7 +1064,7 @@ function render(L){ // 바뀐 줄만 새로 만들고, 바뀐 것이 있으면 t
   const ref=old[old.length-z]||null;
   for(const e of old.slice(a,old.length-z)){e.remove();hit=true}
   for(let i=a;i<L.length-z;i++){body.insertBefore(h('div',{className:look(i)},...pieces(L[i])),ref);hit=true}
-  sums(F);hint();live(L);return hit;
+  sums(L,F);hint();live(L);return hit;
 }
 function live(L){ // 조합이 끝나지 않은 글자는 화면 요소를 바꾸지 않고 색만 덧입힌다
   if(!window.Highlight||!CSS.highlights)return;CSS.highlights.clear();
@@ -1630,7 +1633,7 @@ body.addEventListener('dragstart',e=>e.preventDefault());body.addEventListener('
 const circle=e=>{const l=e.target.closest?.('.todo:not(.desc)');if(!l)return null;const x=e.clientX-l.getBoundingClientRect().left,r=parseFloat(getComputedStyle(l).paddingLeft);return x<r-2&&x>r-Math.max(38,parseFloat(getComputedStyle(l).fontSize)*2+6)?l:null};
 body.addEventListener('mousedown',e=>{if(circle(e)||e.target.closest?.('.lk'))e.preventDefault()}); // 체크할 때 커서와 키보드를 건드리지 않는다
 body.addEventListener('click',e=>{const k=e.target.closest?.('.lk'),n=e.target.closest?.('.ln');if(n)aimRow([...body.childNodes].indexOf(n));
-  if(k&&e.target.closest('.sum')){const i=slotOf(n);if(n.classList.contains('shut')){opened.add(ruleKey(base,i));render(base)}else shutDay(i);return}
+  if(k&&e.target.closest('.sum[role]')){const i=slotOf(n);if(n.classList.contains('shut')){opened.add(ruleKey(base,i));render(base)}else shutDay(i);return}
   if(e.target===body&&body.lastElementChild?.classList.contains('tuck')){const i=base.length-1;unfold(i);return place([i,base[i].t.length])} // 접힌 날짜 아래의 빈 곳을 누르면 펼치고 이어 쓴다
   if(k&&links.get(k.dataset.l).rule&&!e.target.closest('u'))return; // 구분선의 선을 누르면 손잡이만 나오고, 날짜를 누르면 달력이 열린다
   if(k&&e.target.closest('.rep')){const i=[...body.childNodes].indexOf(n);if(kind(n)===1)return askRepeat([i])}
@@ -1988,7 +1991,7 @@ const GUIDE=[
   ['일정',{demo:[['todo plan','시간이 되면 할 일정'],['todo plan done','끝낸 일정']]},
     ['줄을 누르고 {plan}를 누르면 날짜와 시간을 고를 수 있어요. 시간을 정하지 않으려면 **종일**을 고르세요.','줄에 적힌 날짜를 누르면 날짜와 시간을 바꾸거나 **일정 해제**로 일반 글로 되돌릴 수 있어요.']],
   ['날짜 구분선과 할 일 넘기기',
-    ['{rule}를 누르면 오늘 날짜의 구분선이 생겨요. 날짜별로 할 일을 나눠 적을 때 쓰세요. 날짜를 누르면 바꿀 수 있어요.','지난 날짜의 할 일과 일정이 모두 끝나면 그 날짜는 **저절로 접히고** 개수만 보여요. 개수를 누르면 펼쳐져요.','끝난 날짜가 있으면 제목 아래에 **모두 접기**와 **모두 펼치기**가 나와요. 끝난 날짜를 한 번에 접거나 펼쳐요. 오늘도 모두 끝났으면 **모두 접기**로 함께 접혀요. 키보드가 올라와 있으면 단추가 숨으니 키보드를 내리세요.','메모를 열면 끝난 날짜는 위로 넘어가 있어요. 지난 내용을 보려면 위쪽으로 스크롤하세요.'],
+    ['{rule}를 누르면 오늘 날짜의 구분선이 생겨요. 날짜별로 할 일을 나눠 적을 때 쓰세요. 날짜를 누르면 바꿀 수 있어요.','날짜 옆에는 그 아래에 적은 **할 일과 일정의 개수**가 나와요. 완료한 것도 함께 세고, 없는 종류는 적지 않아요.','지난 날짜의 할 일과 일정이 모두 끝나면 그 날짜는 **저절로 접히고** 개수만 보여요. 화살표가 있는 개수를 누르면 펼쳐져요.','끝난 날짜가 있으면 제목 아래에 **모두 접기**와 **모두 펼치기**가 나와요. 끝난 날짜를 한 번에 접거나 펼쳐요. 오늘도 모두 끝났으면 **모두 접기**로 함께 접혀요. 키보드가 올라와 있으면 단추가 숨으니 키보드를 내리세요.','메모를 열면 끝난 날짜는 위로 넘어가 있어요. 지난 내용을 보려면 위쪽으로 스크롤하세요.'],
     '**못 끝낸 할 일 넘기기**',
     {steps:['{carry}를 누르면 할 일마다 네모 상자가 나와요.','넘길 할 일을 골라요. 하위 할 일은 함께 넘어가요.','**다음 날짜**로 넘기거나 **날짜 선택**에서 날짜를 골라요.','**넘기기**를 누르면 그 날짜의 구분선 아래로 옮겨져요. 구분선이 없으면 새로 만들어요.']}],
   ['태그와 메모 링크',
