@@ -1,6 +1,6 @@
 // 앱 파일을 기기에 담아 두어 인터넷 없이도 열리게 한다. 메모는 여기서 다루지 않는다(localStorage).
 // 버전은 build.mjs가 내용에 맞춰 넣는다. 새 버전을 받으면 화면이 스스로 새로 열린다(build.mjs의 swapIn).
-const APP = 'memo-app-fb3e4a058e', FONTS = 'memo-fonts';
+const APP = 'memo-app-934becdf57', FONTS = 'memo-fonts';
 const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'install.js', 'sync-config.js', 'sync.js', 'firebase-sdk.js'];
 const isFont = u => u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
 
