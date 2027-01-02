@@ -485,6 +485,29 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
 .pc .sheet{padding-right:12px}.pc #body{padding-right:12px}
 .pc #fmt i{flex:0 0 1px;height:22px;margin:0 8px;background:var(--line)}
 .pc #carryBar .run i{flex:0 0 16px}
+/* 고양이(#cats): 목록과 본문 위에 잠깐 겹쳐 나온다. 단추가 있는 줄에는 겹치지 않고, 고양이 그림만 눌린다 */
+#cats{position:fixed;z-index:2;overflow:hidden;pointer-events:none;--fur-line:light-dark(#2e2823,#a59c8f)}
+.cat{position:absolute;left:0;top:0;width:calc(var(--w)*1px);will-change:transform}
+.cat svg{width:100%;height:auto;stroke:none;overflow:visible;transition:transform .15s}.cat.flip svg{transform:scaleX(-1)}
+.cat svg *{vector-effect:none}.cat .o{stroke:var(--fur-line);stroke-width:2.4}.cat .hit{pointer-events:auto;cursor:pointer}
+.cat g{transform-box:view-box}
+.cat .lids{animation:cat-blink 3.7s infinite}.cat .pupils{transition:transform .35s}
+.cat .leg{animation:cat-step .56s ease-in-out infinite alternate}.cat .leg.b{animation-delay:-.56s}
+.cat .tail{animation:cat-tail 1.3s ease-in-out infinite alternate}.cat .torso{animation:cat-bob .28s ease-in-out infinite alternate}
+.cat .nod{animation:cat-nod 2.6s ease-in-out infinite alternate;transform-origin:70px 30px}
+.cat.stop .leg{animation:none}.cat.stop .torso{animation-play-state:paused}.cat.stop .face{transform:rotate(-7deg)}.cat .face{transition:transform .3s;transform-origin:134px 58px}
+.cat.hop{animation:cat-hop .4s ease-out}
+.cat b{position:absolute;left:50%;transform:translateX(-50%);padding:2px 10px;border-radius:12px;background:var(--ink);color:var(--paper);font-size:14px;white-space:nowrap}
+.cat.walk b{bottom:calc(100% + 2px)}.cat.lean b{top:calc(100% + 4px)}
+@keyframes cat-blink{0%,93%,100%{transform:scaleY(0)}95%,98%{transform:scaleY(1)}}
+@keyframes cat-step{from{transform:rotate(22deg)}to{transform:rotate(-22deg)}}
+@keyframes cat-tail{from{transform:rotate(-9deg)}to{transform:rotate(11deg)}}
+@keyframes cat-bob{to{transform:translateY(-1.6px)}}
+@keyframes cat-nod{from{transform:rotate(-5deg)}to{transform:rotate(6deg)}}
+@keyframes cat-hop{40%{translate:0 -12px}}
+#catRow{display:flex;align-items:center;gap:8px;min-height:48px;margin-bottom:14px;padding:0 4px 0 12px;border:1px solid var(--line);border-radius:10px}
+#catRow label{display:flex;align-items:center;gap:10px;flex:1;min-height:46px;cursor:pointer;font-weight:700}#catRow input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--go)}
+#catRow button{padding:0 10px;flex:none;white-space:nowrap;text-decoration:underline}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -2063,6 +2086,8 @@ const GUIDE=[
     ['메모는 계정마다 따로 저장되고, 다른 사용자의 화면에는 나오지 않아요. 다만 서버를 관리하는 사람은 저장된 메모를 볼 수 있으니, 비밀 내용은 **암호를 건 폴더**에 적으세요.','로그아웃하면 이 기기에서 내 메모가 보이지 않고, 다시 로그인하면 돌아와요. 함께 쓰는 기기에서는 꼭 로그아웃하세요.','비밀번호를 잊었으면 로그인 창에 이메일을 적고 **비밀번호 재설정**을 누르세요.','인터넷이 없어도 쓸 수 있어요. 연결되면 저절로 맞춰져요.','두 기기에서 같은 메모를 동시에 고치면 밀린 내용이 **(겹친 수정)** 메모로 남아요.']],
   ['색 바꾸기와 백업',
     ['**설정**에서 폴더 배경, 선택한 폴더, 체크박스, 버튼의 색을 바꿀 수 있어요.','**백업과 가져오기**에서 모든 메모를 파일로 저장하거나 복사해 둘 수 있어요. 로그인하지 않고 쓴다면 가끔 백업해 두세요.','백업을 가져오면 지금 메모에 합쳐져요. 같은 메모는 더 최근 것이 남아요.']],
+  ['고양이 친구들','**치즈, 제제, 까미**가 가끔 놀러 와요. 위에서 메모를 내려다보거나 아래쪽으로 지나가요.',
+    ['고양이를 누르면 이름을 말하며 대답하고 자리를 비켜요.','글을 쓰는 동안이나 키보드가 올라와 화면이 좁을 때는 나오지 않아요. 나와 있을 때 글을 쓰기 시작하면 서둘러 비켜요.','바로 보고 싶으면 **설정**에서 **지금 부르기**를 누르세요. 누를 때마다 내려다보기와 지나가기가 번갈아 나오고, 가끔은 셋이 줄지어 지나가요.','나오지 않게 하려면 **설정**에서 **고양이 나오기**를 끄세요. 기기마다 따로 정해요. 기기 설정에서 애니메이션을 줄여 두었다면 처음에는 꺼져 있어요.']],
   ['바로가기 만들기','웹 주소로 쓰고 있다면 바로가기 아이콘을 만들어 앱처럼 열 수 있어요.',
     {steps:['메모 목록 위에 나오는 **만들기**를 누르세요. 안 보이면 **설정**에서 **바로가기 만들기**를 누르세요.','이어서 나오는 창에서 **설치**를 누르면 휴대폰은 홈 화면에, PC는 바탕화면에 아이콘이 생겨요.']},
     ['**아이폰과 아이패드**는 단추로 바로 만들 수 없어서, 단추를 누르면 직접 추가하는 순서를 보여 줘요.','**카카오톡**에서 링크를 열었다면 먼저 **크롬에서 열기**나 **사파리에서 열기**를 누르세요.','아이폰과 아이패드의 바로가기는 사파리와 메모를 따로 저장해요. 이미 쓴 메모가 있으면 양쪽에서 같은 계정으로 로그인하세요.','새 버전은 앱을 열 때 저절로 받아요. 바뀐 것이 보이지 않으면 앱을 완전히 닫았다가 다시 열어 보세요.']],
@@ -2138,7 +2163,7 @@ function settings(){
   }
   function pick(){box.replaceChildren(...Object.entries({'기본색':'',...PICKS[part]}).map(([t,c])=>h('button',{type:'button','data-c':c,'aria-label':t,title:t,onclick(){set(c)}},h('i',{style:'--v:'+(c||plain(part))},''),c?null:'기본')));sync()}
   const reset=btn('모두 기본색으로',()=>{ui.look={};paintLook();saveUi();sync()});
-  show(h('h2',{},'설정'),app.syncRow?.(),app.installRow?.(),demo,parts,box,h('label',{className:'slide'},h('span',{},'색조'),hue),h('label',{className:'slide'},h('span',{},'밝기'),light),
+  show(h('h2',{},'설정'),app.syncRow?.(),app.installRow?.(),app.catRow(),demo,parts,box,h('label',{className:'slide'},h('span',{},'색조'),hue),h('label',{className:'slide'},h('span',{},'밝기'),light),
     h('div',{className:'end'},reset,btn('닫기',()=>dlg.close(),'main')));
   pick();dlg.scrollTop=0;
 }
@@ -2261,6 +2286,101 @@ Object.assign(app,{pack,held,freeze,thawOne,locks:cleanLocks,thaw(){thaw();resea
       if(p){const at=([i,o])=>{i=Math.min(i,base.length-1);return[i,Math.min(o,base[i].t.length)]};place(at(p.a),at(p.b))}}
     else $('folderOf').replaceChildren(...options(n.folder));
   }});
+/* ---------- 고양이 ---------- */
+// 치즈, 제제, 까미가 가끔 위에서 내려다보거나 아래로 지나간다. 쓰는 중, 창을 연 동안, 끄는 동안에는 나오지 않는다.
+// ui.cats: false면 끔, true면 켬. 정한 적이 없으면 켜 두되, 기기에서 움직임을 줄여 두었으면 끈다
+const CATS=[
+  {name:'치즈',say:'야옹!',mask:'#5b5654',ear:'#5b5654',inner:'#d9a99c',coat:'#fffaf2',leg:'#fffaf2',far:'#e9e0d4',sock:'#fffaf2',tail:'#5b5654',tw:11,iris:'#d69a1e',lid:0,nose:'#e59a94',
+    white:'M60 44C64 52 68 60 78 66C92 70 100 78 98 96H24C22 80 30 70 44 67C52 62 56 54 60 44Z',
+    marks:'<path fill="#d98f52" d="M58 20C64 20 68 28 69 34C66 38 63 38 62 41C61 34 60 27 58 20Z"/><path fill="#e3b27e" d="M30 31C34 28 37 27 40 27C39 32 36 35 35 40C33 37 31 34 30 31Z"/>',
+    spots:'<path fill="#d98f52" d="M52 30H112L106 70C96 78 88 64 76 68C66 74 54 72 50 60Z"/><path fill="#5b5654" d="M30 36H60C66 52 60 70 46 70C38 70 30 62 30 50Z"/><path fill="#5b5654" d="M84 36H110C112 50 106 62 96 60C88 58 84 48 84 36Z"/>'},
+  {name:'제제',say:'…냥.',mask:'#7d6a5e',ear:'#4d3f39',inner:'#77594f',coat:'#fffaf0',leg:'#fffaf0',far:'#eadfce',sock:'#fffaf0',tail:'#5a4a42',tw:19,iris:'#8fb9d6',lid:1,nose:'#e8908f',fluffy:1,
+    white:'M58 32C64 32 65 40 67 46C72 54 74 62 86 72C98 76 104 84 100 98H20C16 84 24 76 36 72C46 62 48 54 50 46C51 38 53 32 58 32Z',
+    marks:'<path fill="#d9c8b4" d="M36 14H84C80 27 70 27 60 27C50 27 40 27 36 14Z"/>',
+    spots:'<path fill="#cdb39b" d="M40 32H104C106 50 92 58 78 52C64 60 44 60 40 32Z"/><path fill="#a78b78" d="M36 34H66C68 48 56 54 46 50C40 48 36 42 36 34Z"/>'},
+  {name:'까미',say:'냐앙?',mask:'#26242a',ear:'#26242a',inner:'#6d5553',coat:'#26242a',leg:'#26242a',far:'#17161a',sock:'#ffffff',tail:'#26242a',tw:11,iris:'#c5d24a',lid:0,nose:'#eaa9a4',
+    white:'M60 36C63 46 64 56 70 64C82 68 86 76 82 96H38C34 76 38 68 50 64C56 56 58 46 60 36Z',
+    marks:'',spots:'<path fill="#ffffff" d="M106 60C120 62 126 74 118 92H100C98 80 100 68 106 60Z"/>',speck:'<path fill="#3a2f30" d="M59.5 71H65L61 75Z"/>'},
+];
+let catSeq=0;
+function catHead(c){
+  const id='cat'+ ++catSeq,ear=(c.fluffy?'M19 50L9 11C9 6 13 5 17 8L50 28Z':'M20 48L17 10C17 5 21 4 25 7L50 26Z'),inn=c.fluffy?'M24 40L16 16L40 29Z':'M25 38L23 15L41 27Z';
+  const face=c.fluffy?'M60 20C90 20 108 36 109 58L115 68L106 72L108 82L96 83C88 91 74 94 60 94C46 94 32 91 24 83L12 82L14 72L5 68L11 58C12 36 30 20 60 20Z':'M60 20C90 20 109 36 109 59C109 81 88 94 60 94C32 94 11 81 11 59C11 36 30 20 60 20Z';
+  const both=s=>s+'<g transform="matrix(-1 0 0 1 120 0)">'+s+'</g>',eye=(x)=>'<ellipse class="o" style="stroke-width:1.6" cx="'+x+'" cy="57" rx="10.5" ry="10.5" fill="'+c.iris+'"/>';
+  return '<g class="hit"><clipPath id="'+id+'"><path d="'+face+'"/></clipPath><clipPath id="'+id+'e"><circle cx="38" cy="57" r="9.8"/><circle cx="82" cy="57" r="9.8"/></clipPath><clipPath id="'+id+'l"><circle cx="38" cy="57" r="11.6"/><circle cx="82" cy="57" r="11.6"/></clipPath>'
+    +both('<path class="o" stroke-linejoin="round" fill="'+c.ear+'" d="'+ear+'"/><path fill="'+c.inner+'" d="'+inn+'"/>')
+    +'<path fill="'+c.mask+'" d="'+face+'"/><g clip-path="url(#'+id+')">'+c.marks+'<path fill="#fffdf8" d="'+c.white+'"/></g><path class="o" fill="none" stroke-linejoin="round" d="'+face+'"/>'
+    +eye(38)+eye(82)+'<g clip-path="url(#'+id+'e)"><g class="pupils">'+[38,82].map(x=>'<ellipse cx="'+x+'" cy="57" rx="5.6" ry="7.6" fill="#14110f"/><circle cx="'+(x+2.4)+'" cy="53.6" r="2.3" fill="#fff"/>').join('')+'</g></g><g clip-path="url(#'+id+'l)">'
+    +(c.lid?[1,-1].map(s=>'<path fill="'+c.mask+'" stroke="#2e2823" stroke-width="1.8" d="M'+(60-s*36)+' 44V51L'+(60-s*8)+' 57V44Z"/>').join(''):'')
+    +'<g class="lids" style="transform-origin:60px 46px"><path fill="'+c.mask+'" d="M20 46H100V69H20Z"/><path fill="none" stroke="'+(c.mask==='#26242a'?'#a59c8f':'#2e2823')+'" stroke-width="2.2" stroke-linecap="round" d="M30 58Q38 65 46 58M74 58Q82 65 90 58"/></g></g>'
+    +'<path fill="'+c.nose+'" d="M54 70C57 68.5 63 68.5 66 70C66 73 62 76 60 76C58 76 54 73 54 70Z"/>'+(c.speck||'')
+    +'<path fill="none" stroke="#5a4a45" stroke-width="2" stroke-linecap="round" d="M60 76V79C58 84 51 84 49 80M60 79C62 84 69 84 71 80"/>'
+    +both('<path fill="none" stroke="var(--fur-line)" stroke-width="1.3" stroke-linecap="round" opacity=".75" d="M30 76L6 72M30 80L7 83"/>')+'</g>';
+}
+const catSvg=(box,s)=>{const e=document.createElementNS('http://www.w3.org/2000/svg','svg');e.setAttribute('viewBox',box);e.innerHTML=s;return e}; // 그림은 모두 위의 상수라서 사용자 글이 섞이지 않는다
+function catPeek(c){ // 위 가장자리에 두 팔을 걸치고 내려다보는 모습
+  const arm=x=>'<path class="o hit" fill="'+c.leg+'" d="M'+x+' -12V34C'+x+' 48 '+(x+22)+' 48 '+(x+22)+' 34V-12Z"/><path class="hit" fill="'+c.sock+'" d="M'+(x+1.2)+' 29H'+(x+20.8)+'V34C'+(x+20.8)+' 46.6 '+(x+1.2)+' 46.6 '+(x+1.2)+' 34Z"/><path fill="none" stroke="#5a4a45" stroke-width="1.6" stroke-linecap="round" d="M'+(x+7.5)+' 38V43M'+(x+14.5)+' 38V43"/>';
+  return catSvg('0 0 160 124','<path class="o" fill="'+c.coat+'" d="M36 -12H124C126 20 116 50 80 50C44 50 34 20 36 -12Z"/><g class="nod" style="transform-origin:80px 20px"><g transform="translate(20 22)">'+catHead(c)+'</g></g>'+arm(4)+arm(134));
+}
+function catWalk(c){ // 오른쪽으로 걷는 옆모습. 얼굴은 이쪽을 본다
+  const id='cat'+ ++catSeq,leg=(x,far,b)=>'<g class="leg '+(b?'b':'')+'" style="transform-origin:'+(x+7)+'px 84px"><path class="o" fill="'+(far?c.far:c.leg)+'" d="M'+x+' 88V108C'+x+' 115 '+(x+16)+' 115 '+(x+16)+' 108V88"/><path fill="'+c.sock+'" d="M'+(x+1.2)+' 103H'+(x+14.8)+'V108C'+(x+14.8)+' 113.6 '+(x+1.2)+' 113.6 '+(x+1.2)+' 108Z"/></g>';
+  const torso='M32 66C32 46 50 42 76 43C104 43 126 46 128 68C128 90 112 97 80 97C48 97 32 88 32 66Z',tail='M40 62C18 62 12 44 20 24';
+  return catSvg('0 0 180 118','<g class="torso"><g class="tail" style="transform-origin:40px 62px"><path fill="none" stroke="var(--fur-line)" stroke-linecap="round" stroke-width="'+(c.tw+4.6)+'" d="'+tail+'"/><path class="hit" fill="none" stroke="'+c.tail+'" stroke-linecap="round" stroke-width="'+c.tw+'" d="'+tail+'"/></g></g>'
+    +leg(52,1,1)+leg(112,1,0)+'<g class="torso"><clipPath id="'+id+'"><path d="'+torso+'"/></clipPath><path class="hit" fill="'+c.coat+'" d="'+torso+'"/><g clip-path="url(#'+id+')">'+c.spots+'</g><path class="o" fill="none" d="'+torso+'"/></g>'
+    +leg(40,0,0)+leg(98,0,1)+'<g class="torso"><g class="face"><g transform="translate(88 2) scale(.76)">'+catHead(c)+'</g></g></g>');
+}
+{
+  const calm=matchMedia('(prefers-reduced-motion:reduce)'),catsOn=()=>ui.cats??!calm.matches,rest=ms=>new Promise(r=>setTimeout(r,ms)),any=(a,b)=>a+Math.random()*(b-a);
+  let stage=null,run=0,next=0,typedAt=0,bag=[],kind=Math.random()<.5,watch=null;
+  const clear=()=>{run++;watch?.disconnect();watch=null;stage?.remove();stage=null};
+  const later=ms=>{clearTimeout(next);if(catsOn())next=setTimeout(tick,ms)};
+  const pickCat=()=>{if(!bag.length)bag=[...CATS].sort(()=>Math.random()-.5);return bag.pop()};
+  const quiet=()=>!document.hidden&&!dlg.open&&!calOn&&!helpOn&&!carry&&!app.busy()&&!document.body.classList.contains('drawer')&&Date.now()-typedAt>6000;
+  function setStage(){ // 목록이나 본문이 보이는 만큼만 무대로 쓴다. 키보드가 올라와 좁으면 나오지 않는다
+    const wide=cur?$('edit'):$('list'),box=cur?body:$('notes');if(!box.clientHeight)return null;
+    const a=wide.getBoundingClientRect(),b=box.getBoundingClientRect(),top=b.top,low=Math.min(b.bottom,innerHeight);
+    if(low-top<230||a.width<180)return null;
+    clear();stage=h('div',{id:'cats','aria-hidden':'true',style:'left:'+a.left+'px;top:'+top+'px;width:'+a.width+'px;height:'+(low-top)+'px'});document.body.append(stage);
+    let first=true;watch=new ResizeObserver(()=>{if(first)first=false;else clear()});watch.observe(box); // 화면을 옮기거나 접고 펴면 바로 비킨다
+    return{w:a.width,h:low-top,big:a.width>=700?1.3:a.width<300?.85:1};
+  }
+  function actor(c,cls,svg,w){
+    const e=h('div',{className:'cat '+cls,style:'--w:'+w},svg);e.hurry=()=>{};
+    e.onmousedown=ev=>ev.preventDefault(); // 쓰던 커서를 빼앗지 않는다
+    e.onclick=()=>{if(e.querySelector('b'))return;e.append(h('b',{},c.name+': '+c.say));e.classList.add('hop');setTimeout(()=>e.hurry(),1100)};
+    stage.append(e);return e;
+  }
+  const look=(e,x,y)=>{const p=e.querySelector('.pupils');if(p)p.style.transform='translate('+x+'px,'+y+'px)'};
+  const go=(e,from,to,ms,easing='linear')=>{const a=e.animate([{transform:from},{transform:to}],{duration:ms,easing,fill:'forwards'});e.move=a;return a.finished};
+  async function peek(c,s,me){
+    const w=Math.round(118*s.big),H=w*124/160,x=Math.round(any(s.w*.35,Math.max(s.w*.35,s.w-w-16))),e=actor(c,'lean',catPeek(c),w),at=y=>'translate('+x+'px,'+y+'px)';
+    let wake;const bored=new Promise(r=>wake=r);e.hurry=wake;const wait=ms=>Promise.race([rest(ms),bored]);
+    look(e,0,3);await go(e,at(-H-14),at(-H*.45),700,'ease-out');await wait(900); // 눈만 먼저 내밀고
+    await go(e,at(-H*.45),at(0),600,'cubic-bezier(.3,1.4,.6,1)');
+    for(const[a,b]of[[-3.5,3],[3.5,3],[0,0],[-3,1]]){if(me!==run)return;look(e,a,b);await wait(1100)}
+    if(me===run)await go(e,at(0),at(-H-40),600,'ease-in');
+  }
+  async function walk(c,s,me,right,sit){
+    const w=Math.round(120*s.big),H=w*118/180,y=s.h-H-2,e=actor(c,'walk'+(right?'':' flip'),catWalk(c),w),a=right?-w-10:s.w+10,z=right?s.w+10:-w-10,at=x=>'translate('+x+'px,'+y+'px)',pace=Math.max(62,s.w/13);
+    const m=sit?a+(z-a)*any(.35,.65):z,ms=(p,q)=>Math.abs(q-p)/pace*1000;let wake;const bored=new Promise(r=>wake=r);
+    e.hurry=()=>{wake();e.fast=true;e.move?.updatePlaybackRate(3)};
+    look(e,2,0);await go(e,at(a),at(m),ms(a,m));if(!sit||me!==run)return;
+    e.classList.add('stop');look(e,0,-2);await Promise.race([rest(2200),bored]);e.classList.remove('stop');if(me!==run)return;look(e,2,0);
+    const g=go(e,at(m),at(z),ms(m,z));if(e.fast)e.move.updatePlaybackRate(3);await g;
+  }
+  async function play(){
+    const s=setStage();if(!s)return false;const me=run,right=Math.random()<.5;kind=!kind;
+    const parade=!kind&&Math.random()<.25; // 가끔은 셋이 줄지어 간다
+    try{await(kind?peek(pickCat(),s,me):parade?Promise.all(CATS.map(async(c,i)=>{await rest(i*Math.max(1900,120*s.big/Math.max(62,s.w/13)*1100));if(me===run)await walk(c,s,me,right,false)})):walk(pickCat(),s,me,right,true))}catch{}
+    if(me===run)clear();return true;
+  }
+  async function tick(){if(stage)return later(1e4);if(!quiet())return later(8000);const ok=await play();later(ok?any(45e3,11e4):2e4)}
+  for(const t of['keydown','beforeinput'])addEventListener(t,()=>{typedAt=Date.now();if(stage)for(const e of stage.children)e.hurry()},true); // 쓰기 시작하면 서둘러 비킨다
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){clear();clearTimeout(next)}else later(any(6e3,2e4))});
+  app.catRow=()=>{const box=h('input',{type:'checkbox',checked:catsOn(),onchange(){ui.cats=box.checked;saveUi();if(ui.cats)later(8000);else{clearTimeout(next);clear()}}});
+    return h('div',{id:'catRow'},h('label',{},box,'고양이 나오기'),btn('지금 부르기',()=>{dlg.close();clear();play();later(any(45e3,11e4))}))};
+  later(7000);
+}
 if(broken)warn(broken);
 const was=ui.at&&Date.now()-ui.at.time<12e4?ui.at:null;
 paintLook();layout();thaw();draw();if(was?.cal&&location.hash!=='#calendar'){calOn=true;calAt=ui.cal?.date?{...ui.cal}:{view:'month',date:today()};backTo()}route();
