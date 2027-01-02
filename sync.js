@@ -15,10 +15,10 @@ const KEY = 'simple-memo.v1', BIN = 'simple-memo.trash', LOCKS = 'simple-memo.lo
 let F, auth, db, user = null, ready = false; // F: Firebase 함수들
 let st = null, run = 0, live = false, stop = null, release = null; // live: 이 창이 동기화를 맡고 있음
 let pending = new Map(), problem = '', left = 0, synced = false, first = false, sent = 0, pushing = false, timer, retry, again, wait = 2e3;
-const blankState = uid => ({uid, b: {}, want: {}, cursor: 0, paper: 1});
+const blankState = uid => ({uid, b: {}, want: {}, cursor: 0, paper: 2});
 const load = uid => { try { const s = JSON.parse(localStorage.getItem(STATE)); if (s?.uid === uid && s.b) return relearn({...blankState(uid), ...s, paper: s.paper}); } catch {} return blankState(uid); };
-// 템플릿(note.paper)을 모르던 버전이 이미 받아 둔 메모는 템플릿이 빠져 있다. 새 버전에서 한 번만 메모를 다시 받아 채운다
-const relearn = s => { if (!s.paper) { for (const [k, b] of Object.entries(s.b)) if (k.startsWith('n-') && !b.del) b.r -= .5; s.cursor = 0; s.paper = 1; } return s; };
+// 템플릿(note.paper)이나 대학 노트(2)를 모르던 버전이 이미 받아 둔 메모는 템플릿이 빠져 있다. 새 버전에서 한 번만 메모를 다시 받아 채운다
+const relearn = s => { if (!(s.paper >= 2)) { for (const [k, b] of Object.entries(s.b)) if (k.startsWith('n-') && !b.del) b.r -= .5; s.cursor = 0; s.paper = 2; } return s; };
 const persist = () => { try { localStorage.setItem(STATE, JSON.stringify(st)); return true; } catch { return false; } };
 const hash = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
   a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (b >>> 0).toString(36) + '.' + (a >>> 0).toString(36); };

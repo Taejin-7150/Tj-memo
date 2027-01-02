@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>TJ 메모</title>
-<meta name="claude:search" content="폴더 트리와 메모 목록이 있는 한국어 메모장 앱. 왼쪽 폴더에서 고르고 오른쪽 목록에서 메모를 눌러 편집 화면에서 쓴다. 메모마다 줄, 무지, 모눈, 점, 원고지, 노란 종이, 갈색 종이, 칠판 가운데 바탕 템플릿을 고른다. 글 사이에 동그란 체크박스 할 일 목록과 설명 줄을 넣고 글자 크기와 색을 바꾸고 형광펜을 칠한다. 노란 리갈패드 색의 화면이며 메모는 보는 사람의 브라우저에만 저장된다. Notability 같은 노트 앱, notepad, notes app.">
+<meta name="claude:search" content="폴더 트리와 메모 목록이 있는 한국어 메모장 앱. 왼쪽 폴더에서 고르고 오른쪽 목록에서 메모를 눌러 편집 화면에서 쓴다. 메모마다 줄, 무지, 모눈, 점, 원고지, 칠판, 대학 노트 같은 바탕 종이를 고르고, 양식 모음에서 회의록, 강의 노트, 주간 계획, 일기 같은 양식을 골라 넣는다. 글 사이에 동그란 체크박스 할 일 목록과 설명 줄을 넣고 글자 크기와 색을 바꾸고 형광펜을 칠한다. 노란 리갈패드 색의 화면이며 메모는 보는 사람의 브라우저에만 저장된다. Notability 같은 노트 앱, notepad, notes app.">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
 <meta name="theme-color" content="#1b1a17" media="(prefers-color-scheme:dark)">
@@ -212,6 +212,10 @@ html:not(.pc) #manual2{margin-left:auto}
 [data-paper=grid] .ruled{background:linear-gradient(transparent calc(var(--lh) - 1px),var(--rule) 0) 0 0/100% var(--lh) local,linear-gradient(90deg,var(--rule) 1px,transparent 0) 0 0/var(--lh) 100% local}
 [data-paper=dots] .ruled{background:radial-gradient(circle,var(--rule) 1.3px,transparent 1.8px) 0 calc(var(--lh)/2)/var(--lh) var(--lh) local}
 [data-paper=cells] .ruled{background:linear-gradient(var(--paper) 2px,var(--rule) 0 3px,transparent 0 calc(var(--lh) - 3px),var(--rule) 0 calc(var(--lh) - 2px),var(--paper) 0) 0 0/100% var(--lh) local,linear-gradient(90deg,var(--rule) 1px,transparent 0) 0 0/calc(var(--lh) - 4px) 100% local}
+/* 대학 노트: 왼쪽에 구멍과 빨간 두 줄이 있고 글은 그 오른쪽에서 시작한다. 본문의 왼쪽 여백은 --gut */
+[data-paper=college]{--gut:46px;--paper:light-dark(#fffef8,#1c1d20);--rule:light-dark(#bfd2ee,#2f3a50)}
+[data-paper=college] .ruled{background:linear-gradient(90deg,var(--margin) 0 1px,transparent 0 3px,var(--margin) 0 4px,transparent 0) calc(var(--gut) - 10px) 0/4px 100% no-repeat local,radial-gradient(circle,color-mix(in srgb,var(--ink) 16%,transparent) calc(var(--gut)*.1),transparent calc(var(--gut)*.1 + 1px)) calc(var(--gut)*.12) 0/calc(var(--gut)*.5) calc(var(--lh)*5) repeat-y local,linear-gradient(transparent calc(var(--lh) - 1px),var(--rule) 0) 0 0/100% var(--lh) local}
+[data-paper=college] #body,[data-paper=college] #carryBody{padding-left:var(--gut)}
 [data-paper=dots]{--rule:light-dark(#b4bccb,#4c5262)}
 [data-paper=cells]{--rule:light-dark(#f0c4bd,#51302d)}
 [data-paper=legal]{--paper:light-dark(#fff8cf,#2c2714);--rule:light-dark(#e6d690,#4b4323);--line:light-dark(#e8dba3,#463f24)}
@@ -221,11 +225,13 @@ html:not(.pc) #manual2{margin-left:auto}
 /* 칠판은 밝은 화면에서도 어두운 화면용 글자색을 쓴다 */
 #edit[data-paper=board]>:not(.bar):not(#return),.papers [data-paper=board]{color-scheme:dark;color:var(--ink)}
 #edit:not([data-paper=line],[data-paper=legal]) .sheet::before{display:none}
-.papers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
-.papers button{padding:4px 2px 6px;border-radius:10px;font-size:14px;line-height:1.3;white-space:nowrap}
-.papers span{display:block;height:72px;margin-bottom:5px;padding:0 6px;border:1px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:8px;background:var(--paper);overflow:hidden}
-.papers i{--lh:14px;display:block;height:100%;font-size:10px;line-height:14px;font-style:normal;text-align:start}
+.papers{display:grid;align-items:start;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.papers button{padding:4px 2px 6px;border-radius:10px;font-size:14px;line-height:1.3;word-break:keep-all}
+.papers span{--gut:20px!important;display:block;height:84px;margin-bottom:5px;border:1px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:8px;background:var(--paper);overflow:hidden}
+.papers i{--lh:12px;display:block;height:100%;padding:0 6px;font-size:8px;line-height:12px;font-style:normal;text-align:start;white-space:nowrap;overflow:hidden}.papers [data-paper=college] i{padding-left:22px}
+.papers i b,.papers i u{display:block;text-decoration:none}.papers i em{font-style:normal;padding:1px 2px;border-radius:2px}
 .papers [aria-pressed=true]{font-weight:700}.papers [aria-pressed=true] span{box-shadow:0 0 0 3px var(--blue)}
+#paper{width:auto;min-width:44px;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 8px;white-space:nowrap}@media(max-width:399px){#paper span{display:none}}
 .paper-new{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:8px}.paper-new p{flex:1;margin:0}.paper-new button{flex:none;padding:0 12px;border:1px solid var(--line);border-radius:10px}
 .ln{position:relative;min-height:var(--lh)}
 /* 들여쓴 줄의 연결선: 묶음의 마지막 줄(.end)에서 첫 글줄 높이까지만 내려와 아이콘 쪽으로 꺾인다. p1~p4는 바깥 단계의 선이 지나가는 칸 */
@@ -434,7 +440,7 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
  #title{font-size:26px}
 }
 #state:not(.bad){min-width:max-content}
-@media(max-width:380px){.bar{gap:4px}.papers{gap:4px}.papers button{font-size:13px}}
+@media(max-width:380px){.bar{gap:4px}.papers{gap:4px}}
 /* 키보드가 올라와 남은 높이가 작을 때 */
 .tight #body{padding-bottom:24px}.tight .bar{padding-block:2px}.tight #sub{display:none}.tight .sheet{padding-top:4px}.tight .bar>*:not(#state){min-height:38px;height:38px}.tight #title{font-size:20px;padding:2px 0}.tight #fmt{padding-block:0}.tight #pal{padding-block:0}
 @media(max-width:940px){#check span,#plan span,#desc span{display:none}}
@@ -512,7 +518,7 @@ dialog .slide input{flex:1;margin:0;padding:0;border:0;height:44px;-webkit-appea
   <div id="helpBox"></div>
 </section>
 <section id="edit" hidden aria-label="메모 편집">
-  <div class="bar"><button class="icon" id="back"></button><select id="folderOf" aria-label="폴더"></select><span id="state" role="status"></span><button class="icon" id="paper" aria-label="템플릿 고르기" title="템플릿 고르기"></button><button class="icon" id="del" aria-label="메모 삭제" title="메모 삭제"></button></div>
+  <div class="bar"><button class="icon" id="back"></button><select id="folderOf" aria-label="폴더"></select><span id="state" role="status"></span><button class="icon" id="paper" aria-label="양식 모음" title="양식 모음"></button><button class="icon" id="del" aria-label="메모 삭제" title="메모 삭제"></button></div>
   <button id="return" hidden></button>
   <div class="sheet head"><input id="title" placeholder="제목" aria-label="제목" autocomplete="off" maxlength="200"><div id="sub"><p id="when"></p><span id="foldAll" role="group" aria-label="끝난 날짜" hidden><button id="shutAll" title="끝난 날짜 모두 접기">모두 접기</button><button id="openAll" title="끝난 날짜 모두 펼치기">모두 펼치기</button></span></div></div>
   <div id="fmt" role="toolbar" aria-label="편집 도구"><button id="check" aria-label="할 일" aria-pressed="false" title="할 일 목록 (완료 표시: Ctrl+Enter)"></button><button id="plan" aria-label="일정" aria-pressed="false" title="일정 (날짜와 시간)"></button><button id="desc" aria-label="설명" aria-pressed="false" title="설명 줄"></button><button id="link" aria-label="메모 링크" title="다른 메모 링크"></button><button id="tag" aria-label="태그" title="이 줄에 태그 달기"></button><button id="date" aria-label="오늘 날짜" title="오늘 날짜 넣기"></button><button id="rule" aria-label="구분선" title="날짜 구분선 넣기"></button><button id="carry" aria-label="할 일 넘기기(이월)" title="할 일을 바로 다음 날짜로 넘기기(이월)"></button><button id="repeat" aria-label="할 일 반복" aria-pressed="false" title="할 일 반복 설정"></button><button id="out" aria-label="내어쓰기" title="내어쓰기 (Shift+Tab)"></button><button id="in" aria-label="들여쓰기" title="들여쓰기 (Tab)"></button><button id="color" aria-label="글자색" title="글자색" aria-expanded="false"><u>가</u></button><button id="mark" aria-label="형광펜" title="형광펜" aria-expanded="false"><u>가</u></button><i></i><button id="sizes" aria-label="글자 크기" title="글자 크기" aria-expanded="false" aria-controls="sizeBox"></button><span id="sizeBox"><button id="smaller" aria-label="글자 작게" title="글자 작게">가−</button><output id="size" aria-label="글자 크기">9</output><button id="bigger" aria-label="글자 크게" title="글자 크게">가+</button></span></div>
@@ -549,7 +555,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 /* ---------- 데이터 ---------- */
 const SIZES=[7,8,9,10,11,12,14,16,18,20,24,28,32],BASE=9;
-const PAPERS={line:'줄 노트',plain:'무지',grid:'모눈',dots:'점',cells:'원고지',legal:'노란 종이',kraft:'갈색 종이',board:'칠판'},paperOf=v=>Object.hasOwn(PAPERS,v)?v:'line'; // 메모의 바탕 템플릿. 모양은 CSS의 [data-paper]
+const PAPERS={line:'줄 노트',plain:'백지',grid:'모눈종이',college:'대학 노트',dots:'점 종이',cells:'원고지',legal:'노란 종이',kraft:'갈색 종이',board:'칠판'},paperOf=v=>Object.hasOwn(PAPERS,v)?v:'line'; // 메모의 바탕 종이. 모양은 CSS의 [data-paper]
 // 줄: {t:글자, s:글자마다 모양 한 글자(t와 길이가 같다), k:0 보통 | 1 할 일 | 2 한 일 | 3 설명, d:할 일과 설명의 들여쓴 단계 0~DEEP}
 const DEEP=5,NONE='A',none=t=>NONE.repeat(t.length),code=(c,h)=>String.fromCharCode(65+c+7*h),part=x=>{const v=x.charCodeAt(0)-65;return[v%7,Math.floor(v/7)]};
 const COLORS=['기본 색','빨강','주황','초록','파랑','보라','회색'],MARKS=['칠하지 않음','노랑','초록','하늘','분홍','주황','보라'];
@@ -586,7 +592,7 @@ const plain=b=>encode(parse(b),'○ ','✓ ','ⓘ ',t=>unlink(t,linkName));
 const words=b=>unlink(parse(b).map(l=>l.t).join('\n'),c=>isRule(c)||isStamp(c)?'':linkName(c)).trim();
 const blank=n=>!n.title.trim()&&!words(n.body)&&!n.body.includes('[[line:');
 // folders: {id,name,parent,open,order?} order는 같은 부모 안에서 끌어서 정한 순서. 정한 적이 없으면 이름 순
-// notes: {id,folder,title,body,created,updated,size?,paper?,order?} paper는 PAPERS의 이름. 고른 적이 없으면 없고(줄 노트), 한 번 고르면 줄 노트로 되돌려도 'line'으로 남긴다
+// notes: {id,folder,title,body,created,updated,size?,paper?,order?} paper는 PAPERS의 이름. 고른 적이 없으면 없고(줄 노트), 한 번 고르면 줄 노트로 되돌려도 'line'으로 남긴다. 모르는 이름은 더 새로운 판의 것이므로 지우지 않고 줄 노트로 보인다
 // order는 사용자 지정 순서(작을수록 위). 모든 메모가 한 줄로 이어지고, 폴더 목록은 그중 일부만 보여준다
 // body는 글자 그대로이고, 체크리스트 줄은 '- [ ] 할 일' 또는 '- [x] 한 일', 설명 줄은 '- [i] 설명'으로 저장하고, 한 단계 들여쓸 때마다 앞에 빈칸 두 개를 둔다. size는 pt, 없으면 9
 // fmt는 글자색과 형광펜: {줄 번호: '3A5C'} = 3글자는 A, 5글자는 C 모양. 모양 글자는 NONE + 색 + 7*형광펜
@@ -596,7 +602,7 @@ function clean(d){
   const folders=d.folders.filter(ok).map(f=>({id:f.id,name:str(f.name)||'이름 없는 폴더',parent:f.parent||null,open:f.open!==false,...(Number.isFinite(f.order)&&{order:f.order}),...(f.sample&&{sample:true})}));
   const by=new Map(folders.map(f=>[f.id,f]));
   for(const f of folders){const seen=new Set([f.id]);let p=f.parent;while(p){if(!by.has(p)||seen.has(p)){f.parent=null;break}seen.add(p);p=by.get(p).parent}}
-  const tidyNote=n=>({id:n.id,folder:by.has(n.folder)?n.folder:null,title:str(n.title),body:str(n.body),created:num(n.created),updated:num(n.updated),...(Number.isFinite(n.order)&&{order:n.order}),...(SIZES.includes(n.size)&&{size:n.size}),...(Object.hasOwn(PAPERS,n.paper)&&{paper:n.paper}),...packed(n.fmt),...(n.sample&&{sample:true})}),notes=d.notes.filter(ok).map(tidyNote);
+  const tidyNote=n=>({id:n.id,folder:by.has(n.folder)?n.folder:null,title:str(n.title),body:str(n.body),created:num(n.created),updated:num(n.updated),...(Number.isFinite(n.order)&&{order:n.order}),...(SIZES.includes(n.size)&&{size:n.size}),...(/^[a-z]{1,12}$/.test(n.paper)&&typeof n.paper==='string'&&{paper:n.paper}),...packed(n.fmt),...(n.sample&&{sample:true})}),notes=d.notes.filter(ok).map(tidyNote);
   // 휴지통의 메모: 지운 때(trashed)와, 있던 폴더를 맨 위부터 적은 것(trail)을 함께 둔다
   const trash=(Array.isArray(d.trash)?d.trash:[]).filter(ok).map(n=>({...tidyNote(n),folder:str(n.folder)||null,trashed:num(n.trashed),trail:(Array.isArray(n.trail)?n.trail:[]).filter(ok).map(f=>({id:f.id,name:str(f.name)||'이름 없는 폴더'}))}));
   return{v:1,folders,notes,trash,locks:cleanLocks(d.locks)};
@@ -1654,13 +1660,63 @@ document.addEventListener('selectionchange',()=>{if(cur&&!composing)marks()});
 /* ---------- 편집 ---------- */
 const options=(sel,skip=new Set(),none='폴더 없음')=>[h('option',{value:'',selected:!sel},none),...flat().filter(([f])=>!skip.has(f.id)).map(([f,d])=>h('option',{value:f.id,selected:f.id===sel},'\u00a0\u00a0'.repeat(d)+f.name+(closedAt(f.id)?' (잠김)':'')))];
 function showPaper(n){$('edit').dataset.paper=paperOf(n.paper)}
-function askPaper(){
-  const name=v=>PAPERS[paperOf(v)],now=()=>paperOf(note(cur)?.paper),grid=h('div',{className:'papers',role:'group','aria-label':'템플릿'}),say=h('p',{role:'status'});
-  const same=btn('새 메모도 이걸로',()=>{ui.paper=now();saveUi();sync();done.focus()}),done=btn('닫기',()=>dlg.close(),'main');
-  const sync=()=>{for(const b of grid.children)b.setAttribute('aria-pressed',String(b.dataset.v===now()));say.textContent='새 메모의 처음 모양: '+name(ui.paper);same.hidden=paperOf(ui.paper)===now()};
-  for(const[v,t]of Object.entries(PAPERS)){const pic=h('span',{'aria-hidden':'true'},h('i',{className:'ruled'},'메모'));pic.dataset.paper=v;
-    const b=h('button',{type:'button',onclick(){const n=note(cur);if(!n||now()===v)return;n.paper=v;delete n.sample;showPaper(n);sync();save()}},pic,t);b.dataset.v=v;grid.append(b)}
-  sync();show(h('h2',{},'템플릿 고르기'),h('p',{},'이 메모의 바탕을 바꿔요. 쓴 글은 그대로예요.'),grid,h('div',{className:'paper-new'},say,same),h('div',{className:'end'},done));
+/* ---------- 양식 모음 ---------- */
+// 내용 양식: [이름, 바탕 종이, 소제목의 형광펜 번호(1~6), 본문]. 본문의 '# '로 시작하는 줄은 형광펜을 칠한 소제목이 된다.
+// {오늘}은 오늘 날짜, {선}은 오늘 날짜의 구분선, {선+1}은 내일의 구분선. 고르면 보통 글로 들어가므로 여기를 고쳐도 이미 쓴 메모는 그대로다
+const FORMS=[
+  ['회의록','line',3,'일시: {오늘}\n장소: \n참석자: \n\n# 안건\n1. \n2. \n\n# 논의 내용\n\n\n# 결정 사항\n\n\n# 할 일\n- [ ] \n- [ ] \n\n# 다음 회의\n일시: \n안건: '],
+  ['강의 노트','college',1,'과목: \n날짜: {오늘}\n주제: \n\n# 오늘 배운 것\n\n\n\n# 중요한 개념\n\n\n# 궁금한 점\n\n\n# 과제와 시험\n- [ ] \n\n# 요약\n'],
+  ['코넬 노트','college',5,'주제: \n날짜: {오늘}\n\n# 핵심 낱말과 질문\n\n\n# 필기\n\n\n\n\n# 요약\n'],
+  ['하루 계획','grid',2,'{선}\n# 가장 중요한 일\n- [ ] \n- [ ] \n- [ ] \n\n# 오전\n- [ ] \n\n# 오후\n- [ ] \n\n# 저녁\n- [ ] \n\n# 메모\n'],
+  ['주간 계획','line',2,'# 이번 주 목표\n- [ ] \n- [ ] \n\n{선}\n- [ ] \n{선+1}\n- [ ] \n{선+2}\n- [ ] \n{선+3}\n- [ ] \n{선+4}\n- [ ] \n{선+5}\n- [ ] \n{선+6}\n- [ ] '],
+  ['일기','legal',5,'{오늘}\n날씨: \n기분: \n\n# 오늘 있었던 일\n\n\n\n# 고마웠던 일\n\n\n# 내일의 나에게\n'],
+  ['업무 보고','plain',3,'보고일: {오늘}\n작성자: \n\n# 한 일\n- [x] \n\n# 진행 중인 일\n- [ ] \n\n# 다음에 할 일\n- [ ] \n\n# 문제와 도움이 필요한 점\n'],
+  ['프로젝트 계획','grid',6,'시작일: {오늘}\n마감일: \n함께하는 사람: \n\n# 목표\n\n\n# 단계\n- [ ] 준비\n  - [ ] \n- [ ] 진행\n  - [ ] \n- [ ] 마무리\n  - [ ] \n\n# 걱정되는 점\n\n\n# 참고 자료\n'],
+  ['독서 기록','kraft',1,'책 이름: \n지은이: \n읽은 날: {오늘}\n별점: ☆☆☆☆☆\n\n# 줄거리\n\n\n# 기억에 남는 문장\n\n\n# 느낀 점\n'],
+  ['여행 계획','dots',3,'여행지: \n기간: \n함께 가는 사람: \n예산: \n\n# 예약\n- [ ] 교통\n- [ ] 숙소\n\n# 일정\n1일째: \n2일째: \n\n# 가고 싶은 곳\n\n\n# 준비물\n- [ ] 신분증\n- [ ] 충전기\n- [ ] 옷\n- [ ] 상비약'],
+  ['장보기','legal',2,'# 채소와 과일\n- [ ] \n- [ ] \n\n# 고기와 생선\n- [ ] \n\n# 유제품과 간식\n- [ ] \n\n# 생활용품\n- [ ] '],
+  ['지출 기록','grid',4,'기간: {오늘}부터\n예산: \n\n# 식비\n\n\n# 교통비\n\n\n# 생활비\n\n\n# 그 밖에\n\n\n# 합계\n'],
+];
+function formLines([,,mark,text]){
+  const t=new Date(),day=k=>iso(t.getFullYear(),t.getMonth(),t.getDate()+k),f={};
+  const body=text.replace(/\{오늘\}/g,'[[date:'+day(0)+']]').replace(/\{선(?:\+(\d))?\}/g,(_,k)=>'[[line:'+day(+(k||0))+']]')
+    .split('\n').map((l,i)=>{if(!l.startsWith('# '))return l;f[i]=l.length-2+code(0,mark);return l.slice(2)}).join('\n');
+  return parse(body,f);
+}
+const empty=()=>!$('title').value.trim()&&!words(encode(model()))&&!model().some(l=>l.k||isRule(l.t[0]));
+function useForm(F){ // 빈 메모면 제목, 본문, 바탕을 모두 채우고, 쓴 글이 있으면 맨 아래에 잇는다
+  const n=note(cur);if(!n)return;const id=cur,fresh=empty(),paper=n.paper,title=$('title').value,P=formLines(F);let from=0;
+  const mine=model().map(l=>l.t).join('\n');
+  change(L=>{
+    if(fresh)return void L.splice(0,L.length,...P);
+    while(L.length>1&&!L.at(-1).t&&!L.at(-1).k)L.pop();
+    from=mine.trim()||L.length>1||L[0].k?L.length+1:0;if(from)L.push({t:'',s:'',k:0,d:0},{t:F[0],s:code(0,F[2]).repeat(F[0].length),k:0,d:0});else L.length=0;L.push(...P);
+  });
+  if(fresh){$('title').value=F[0];n.paper=F[1];showPaper(n);typed()}
+  if(from){const e=body.children[from];body.scrollTop+=e.getBoundingClientRect().top-body.getBoundingClientRect().top-8}else body.scrollTop=0;
+  const mark=at,name=$('title').value;
+  toast(from?'‘'+F[0]+'’ 양식을 맨 아래에 넣었어요':'‘'+F[0]+'’ 양식을 넣었어요',()=>{
+    if(cur!==id||at!==mark||hist[at].body!==snap().body||$('title').value!==name)return toast('그 뒤에 고친 내용이 있어 되돌리지 않았어요');
+    travel(-1);if(fresh){const n=note(id);$('title').value=title;paper?n.paper=paper:n.paper='line';showPaper(n);typed()}});
+}
+function mini(paper,F){ // 고르는 창의 작은 견본
+  const i=h('i',{className:'ruled'}),pic=h('span',{'aria-hidden':'true'},i);pic.dataset.paper=paper;if(!F)return i.append('메모'),pic;
+  i.append(h('b',{},F[0]),...F[3].split('\n').filter(l=>l.trim()).slice(0,6).map(l=>{const x=l.replace(/^ *- \[x\] ?/,'● ').replace(/^ *- \[ \] ?/,'○ ').replace(/\{오늘\}/,()=>dateName(today(),'date')).replace(/\{선(?:\+(\d))?\}/,(_,k)=>{const t=new Date();return dateName(iso(t.getFullYear(),t.getMonth(),t.getDate()+ +(k||0)),'line')});
+    return l.startsWith('# ')?h('u',{},h('em',{style:'background:var(--h'+F[2]+')'},l.slice(2))):h('u',{},x)}));return pic;
+}
+function askForms(tab){
+  if(composing)body.blur();
+  const name=v=>PAPERS[paperOf(v)],now=()=>paperOf(note(cur)?.paper),fresh=empty(),box=h('div'),seg=h('div',{className:'seg',role:'group','aria-label':'양식 종류'}),done=btn('닫기',()=>dlg.close());
+  const forms=()=>[h('p',{},fresh?'고르면 제목과 쓸 자리가 채워져요.':'쓴 글은 그대로 두고 맨 아래에 이어서 넣어요.'),
+    h('div',{className:'papers',role:'group','aria-label':'내용 양식'},...FORMS.map(F=>{const b=h('button',{type:'button',onclick(){dlg.close();useForm(F)}},mini(F[1],F),F[0]);b.dataset.f=F[0];return b}))];
+  const papers=()=>{
+    const grid=h('div',{className:'papers',role:'group','aria-label':'바탕 종이'}),say=h('p',{role:'status'}),same=btn('새 메모도 이걸로',()=>{ui.paper=now();saveUi();sync();done.focus()});
+    const sync=()=>{for(const b of grid.children)b.setAttribute('aria-pressed',String(b.dataset.v===now()));say.textContent='새 메모의 처음 모양: '+name(ui.paper);same.hidden=paperOf(ui.paper)===now()};
+    for(const[v,t]of Object.entries(PAPERS)){const b=h('button',{type:'button',onclick(){const n=note(cur);if(!n||now()===v)return;n.paper=v;delete n.sample;showPaper(n);sync();save()}},mini(v),t);b.dataset.v=v;grid.append(b)}
+    sync();return[h('p',{},'이 메모의 바탕만 바꿔요. 쓴 글은 그대로예요.'),grid,h('div',{className:'paper-new'},say,same)]};
+  const go=t=>{tab=t;for(const b of seg.children)b.setAttribute('aria-pressed',String(b.dataset.t===t));box.replaceChildren(...(t==='form'?forms():papers()));dlg.scrollTop=0};
+  for(const[t,x]of[['form','내용 양식'],['paper','바탕 종이']]){const b=btn(x,()=>go(t));b.dataset.t=t;seg.append(b)}
+  go(tab||'form');const head=h('h2',{tabIndex:-1,style:'outline:0'},'양식 모음');show(head,seg,box,h('div',{className:'end'},done));head.focus();
 }
 function fill(n){showPaper(n);$('title').value=n.title;if(shown!==n.id||!base||encode(base)!==n.body||JSON.stringify(looks(base))!==JSON.stringify(n.fmt)){shown=n.id;composing=false;base=parse(n.body,n.fmt);if(spotted>=0&&base[spotted]?.t!==spotText)spotted=base.findIndex(l=>l.t===spotText);render(base);hist=[snap()];at=0}showSize(n);marks();$('folderOf').replaceChildren(...options(n.folder));$('when').textContent=fmt(n.created)+'에 만듦'}
 function open(id,hops=[],swap=false){
@@ -1963,7 +2019,7 @@ deck.addEventListener('keydown',e=>{ // Alt+위/아래: 키보드로 옮기기
 // 기능을 더하거나 바꾸면 GUIDE와 GUIDE_DATE도 함께 고친다. 편집 도구의 단추가 여기에 빠져 있으면 web/build.mjs가 멈춘다.
 // 묶음은 [제목, ...내용]이고, 내용은 '문단', ['항목', ...], {steps:['순서대로 할 일', ...]}, {tools:[['단추 id', '설명'], ...]}, {demo:[['줄 모양 class', '글'], ...]}이다.
 // 글 안의 **굵게**와 {그림}을 쓸 수 있다. 그림은 paths의 이름이고, {memo}는 새 메모 단추, {late1}과 {late2}는 지연 표시다
-const GUIDE_DATE='2027-01-01';
+const GUIDE_DATE='2027-01-02';
 const GUIDE=[
   ['처음 시작하기',
     {steps:['폴더 칸 위의 {addf}를 눌러 폴더를 만들어요. 폴더 없이 바로 메모를 써도 돼요.','폴더를 고르고, 목록 위의 연필 메모지 {memo}를 눌러 새 메모를 열어요.','제목과 내용을 적어요. 저장 단추는 없어요. 쓰는 동안 **저절로 저장**돼요.','왼쪽 위의 {list}를 누르면 목록으로 돌아가요. 메모를 다시 누르면 이어서 쓸 수 있어요.']},
@@ -1980,9 +2036,9 @@ const GUIDE=[
     ['**메모 검색** 칸에 낱말을 적으면 고른 폴더 안에서 제목과 내용을 함께 찾아요. 모든 메모에서 찾으려면 **전체 메모**를 먼저 고르세요.','검색 칸 옆의 {tag}를 누르면 태그로 찾을 수 있어요.','정렬에서 수정한 순, 만든 순, 제목 순을 고를 수 있어요.','정렬을 **사용자 지정**으로 바꾸면 메모를 끌어서 순서를 마음대로 정할 수 있어요. 손잡이 {grip}를 끌거나, 메모를 길게 누른 뒤 끄세요.']],
   ['편집 단추 한눈에 보기','메모를 열면 제목 아래에 있는 단추들이에요. 먼저 바꿀 줄을 누른 다음 단추를 누르세요.',
     {tools:[['check','동그란 체크가 있는 할 일로 바꿔요. 다시 누르면 일반 글이 돼요.'],['plan','날짜와 시간이 있는 일정으로 바꿔요.'],['desc','할 일 아래에 설명 줄을 달아요.'],['link','다른 메모로 바로 가는 링크를 넣어요.'],['tag','줄에 태그를 달아요.'],['date','오늘 날짜를 넣어요. 넣은 날짜를 누르면 달력에서 바꿀 수 있어요.'],['rule','날짜가 적힌 구분선을 넣어요.'],['carry','못 끝낸 할 일을 다른 날짜로 넘겨요.'],['repeat','할 일을 매일, 매주, 매월 반복해요.'],['out','줄을 한 단계 밖으로 내요.'],['in','줄을 한 단계 안으로 넣어 하위 할 일로 만들어요.'],['color','글자색을 바꿔요. 글자를 선택하고 색을 고르세요. 선택 없이 고르면 그다음 쓰는 글자부터 그 색이 돼요.'],['mark','글자에 형광펜을 칠해요. 쓰는 법은 글자색과 같아요.'],['sizes','이 메모의 글자 크기를 바꿔요. 넓은 화면에서는 **가−**와 **가+**가 바로 보여요.']]}],
-  ['템플릿 고르기','메모의 바탕을 줄 노트, 무지, 모눈, 점, 원고지, 노란 종이, 갈색 종이, 칠판 중에서 고를 수 있어요.',
-    {steps:['메모를 열고 맨 위의 {sheet}를 눌러요.','마음에 드는 모양을 누르면 바로 바뀌어요. 쓴 글은 그대로예요.','**닫기**를 눌러요.']},
-    ['템플릿은 메모마다 따로 고를 수 있어요.','**새 메모도 이걸로**를 누르면 이 기기에서 만드는 새 메모가 그 모양으로 시작해요. 이미 쓴 메모는 바뀌지 않아요.','여러 기기에서 쓴다면 모든 기기에서 앱을 새로 열어 새 버전으로 바꿔 주세요. 예전 버전에서는 줄 노트로 보여요.']],
+  ['양식 모음','회의록이나 일기처럼 쓸 자리가 미리 잡힌 **내용 양식**과, 대학 노트나 모눈종이 같은 **바탕 종이**를 한곳에서 골라요.',
+    {steps:['메모를 열고 맨 위의 {sheet} **양식**을 눌러요.','**내용 양식**이나 **바탕 종이**를 골라요.','마음에 드는 모양을 눌러요. 내용 양식은 바로 들어가고, 바탕 종이는 이것저것 눌러 본 다음 **닫기**를 누르세요.']},
+    ['내용 양식은 회의록, 강의 노트, 코넬 노트, 하루 계획, 주간 계획, 일기, 업무 보고, 프로젝트 계획, 독서 기록, 여행 계획, 장보기, 지출 기록이 있어요.','빈 메모에서 고르면 제목과 어울리는 바탕까지 함께 채워져요. 이미 쓴 글이 있으면 글은 그대로 두고 **맨 아래에** 이어서 넣어요.','잘못 골랐으면 아래에 잠깐 나오는 **되돌리기**를 누르세요.','양식으로 들어간 글은 보통 글과 같아서 마음대로 고치고 지울 수 있어요. 오늘 날짜도 저절로 적혀요.','바탕 종이는 메모마다 따로 고를 수 있어요. **새 메모도 이걸로**를 누르면 이 기기에서 만드는 새 메모가 그 모양으로 시작해요.','여러 기기에서 쓴다면 모든 기기에서 앱을 새로 열어 새 버전으로 바꿔 주세요. 예전 버전에서는 **대학 노트**가 줄 노트로 보여요.']],
   ['할 일',{demo:[['todo','끝내지 않은 할 일'],['todo done','끝낸 할 일'],['todo','상위 할 일'],['todo desc d1','설명 줄'],['todo d1 end','하위 할 일']]},
     ['줄 앞의 동그라미를 누르면 완료돼요. 다시 누르면 취소돼요.','Enter를 치면 다음 할 일이 생기고 **오늘 날짜**가 붙어요. 빈 할 일에서 Enter를 치면 한 단계씩 밖으로 나오고, 맨 바깥에서는 할 일 쓰기가 끝나요.','할 일 앞의 날짜를 누르면 바꾸거나 지울 수 있어요. 하위 할 일은 **바꿀 범위**에서 같은 레벨이나 하위까지 한꺼번에 바꿀 수 있어요.','날짜가 지나면 늦은 날수가 표시돼요. 하루는 노란색, 이틀부터는 빨간색이에요. {late1} {late2}']],
   ['할 일 반복하기',
@@ -2119,7 +2175,7 @@ function merge(text){
 $('addFolder').append(svg('addf'));$('calBtn').append(svg('cal'));$('calBtn').onclick=()=>openCal();$('calBack').append(svg('list'));$('calBack').onclick=closeCal;for(const b of $('cal').querySelectorAll('.kinds button')){const k=b.dataset.k;b.append(svg(k==='plan'?'page':'ring'),h('span',{},k==='plan'?'일정':'할 일'));b.onclick=()=>{const o=ui.calHide||[];ui.calHide=o.includes(k)?o.filter(x=>x!==k):[...o,k];drawCal();saveUi()}}$('calPick').onclick=()=>{ui.calList=$('calMemos').hidden;drawCal();saveUi()};$('calPrev').append(svg('left'));$('calNext').append(svg('chev'));$('calPrev').onclick=()=>stepCal(-1);$('calNext').onclick=()=>stepCal(1);
 $('calToday').onclick=()=>{calAt.date=today();turnCal()};for(const b of $('cal').querySelectorAll('.views button'))b.onclick=()=>{calAt.view=b.dataset.v;turnCal()};
 $('manual').append(svg('help'),h('span',{className:'full'},'사용 설명서'),h('span',{className:'short'},'설명서'));$('manual').onclick=$('manual2').onclick=openHelp;$('helpBack').append(svg('list'));$('helpBack').onclick=closeHelp;$('backup').append(svg('disk'),h('span',{className:'full'},'백업과 가져오기'),h('span',{className:'short'},'백업'));$('settings').append(svg('gear'),'설정');$('settings').onclick=settings;$('panes').append(svg('panes'));$('menu').append(svg('menu'));$('findIcon').append(svg('find'));
-;backTo();$('del').append(svg('trash'));$('paper').append(svg('sheet'));$('paper').onclick=askPaper;
+;backTo();$('del').append(svg('trash'));$('paper').append(svg('sheet'),h('span',{},'양식'));$('paper').onclick=()=>askForms();
 $('addFolder').onclick=()=>addFolder();$('backup').onclick=backup;$('addNote').onclick=newNote;$('back').onclick=close;$('del').onclick=removeNote;
 $('menu').onclick=()=>drawer(true);$('shade').onclick=()=>drawer(false);$('clearSample').onclick=clearSample;$('lockNow').onclick=()=>{const l=lockOf(ui.folder);if(l)folder(l.folder)&&lockFolder(folder(l.folder))};$('emptyBin').onclick=()=>wipe(bin());
 $('q').oninput=drawList;$('sort').value=ui.sort;$('sort').onchange=e=>{if(e.target.value==='manual'&&lineUp(ui.sort))save();ui.sort=e.target.value;saveUi();drawList()};
